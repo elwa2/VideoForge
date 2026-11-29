@@ -1,0 +1,12 @@
+[package]
+name = "videoforge-channel"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "تحليل القناة وهويتها في VideoForge: الـ brief، الهوية، تعقيم SVG"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

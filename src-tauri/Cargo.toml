@@ -1,0 +1,24 @@
+[package]
+name = "videoforge-app"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "غلاف Tauri رفيع لـ VideoForge — لا منطق هنا"
+
+[[bin]]
+name = "VideoForge"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2.12", features = [] }
+tokio.workspace = true
+videoforge-core = { path = "../crates/core" }
+videoforge-server = { path = "../crates/server" }

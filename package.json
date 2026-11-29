@@ -1,0 +1,7 @@
+{
+  "name": "videoforge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VideoForge — إدارة قنوات يوتيوب بالذكاء الاصطناعي (Tauri v2 + Rust)",
+  "license": "MIT"
+}

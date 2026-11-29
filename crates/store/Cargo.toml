@@ -1,0 +1,12 @@
+[package]
+name = "videoforge-store"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "التخزين في VideoForge: SQLite (bundled) وkeychain"
+
+[dependencies]
+rusqlite.workspace = true
+thiserror.workspace = true

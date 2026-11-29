@@ -1,0 +1,12 @@
+[package]
+name = "videoforge-tts"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "الصوت في VideoForge: Edge TTS، oddadmix، والتوقيتات"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

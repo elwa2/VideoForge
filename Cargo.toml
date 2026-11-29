@@ -1,0 +1,63 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/llm",
+    "crates/tts",
+    "crates/render",
+    "crates/youtube",
+    "crates/channel",
+    "crates/store",
+    "crates/server",
+    "src-tauri",
+]
+
+# نسخة واحدة لكل dependency. أضف أي crate جديد هنا أولاً، وبعد التأكد أنه يُبنى
+# على x86_64-pc-windows-gnu بدون MSVC/CMake/nasm.
+[workspace.dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+keyring = "4.2"
+reqwest = { version = "0.12", default-features = false, features = [
+    "rustls-tls",
+    "json",
+    "stream",
+    "gzip",
+    "charset",
+    "http2",
+] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+tokio = { version = "1.40", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "signal",
+    "time",
+    "sync",
+    "fs",
+    "process",
+    "io-util",
+] }
+tower-http = { version = "0.6", features = ["fs"] }
+tract-onnx = "0.23"
+axum = "0.8"
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.90"
+license = "MIT"
+authors = ["VideoForge"]
+
+# حجم صغير للنسخة النهائية.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+incremental = false

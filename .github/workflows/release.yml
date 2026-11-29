@@ -1,0 +1,265 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  build:
+    name: build NSIS release (x86_64-pc-windows-gnu)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install MinGW-w64 (gcc)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc
+          path-type: inherit
+
+      - name: Put MinGW gcc on PATH
+        run: echo "C:/msys64/mingw64/bin" >> "$GITHUB_PATH"
+
+      - name: Install Rust GNU toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable-x86_64-pc-windows-gnu \
+            --profile minimal \
+            --component clippy \
+            --target x86_64-pc-windows-gnu \
+            --no-self-update
+          rustup default stable-x86_64-pc-windows-gnu
+          rustc -Vv
+
+      - name: Read version from tauri.conf.json
+        id: ver
+        run: |
+          set -euo pipefail
+          VERSION=$(tr -d '\r' < src-tauri/tauri.conf.json \
+            | sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+            | head -n 1)
+          if [ -z "$VERSION" ]; then
+            echo "::error::could not read version from src-tauri/tauri.conf.json"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tauri.conf.json version: $VERSION"
+
+      - name: Tag must match tauri.conf.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match tauri.conf.json version v${VERSION}"
+            exit 1
+          fi
+
+      - name: Sync versions (build only, never committed)
+        run: |
+          set -euo pipefail
+          python - "${{ steps.ver.outputs.version }}" <<'PY'
+          import io, re, sys
+          version = sys.argv[1]
+          targets = ("src-tauri/Cargo.toml", "package.json")
+          for path in targets:
+              text = io.open(path, encoding="utf-8", newline="").read()
+              if path.endswith(".json"):
+                  updated = re.sub(r'("version"\s*:\s*")[^"]*(")',
+                                   lambda m: m.group(1) + version + m.group(2), text, count=1)
+              else:
+                  updated = re.sub(r'(?m)^(version\s*=\s*")[^"]*(")',
+                                   lambda m: m.group(1) + version + m.group(2), text, count=1)
+              io.open(path, "w", encoding="utf-8", newline="").write(updated)
+          print("synced", ", ".join(targets), "to", version)
+          PY
+
+      - name: Release notes from commits
+        id: notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          PREVIOUS=$(git describe --tags --abbrev=0 "${GITHUB_SHA}^" 2>/dev/null || true)
+          if [ -n "$PREVIOUS" ]; then
+            RANGE="${PREVIOUS}..${GITHUB_SHA}"
+          else
+            RANGE="${GITHUB_SHA}"
+          fi
+          {
+            echo "## ما تغيّر"
+            git log --no-merges --pretty=format:'- %s (%h)' "$RANGE"
+          } > release-notes.md
+          {
+            echo "body<<RELEASE_BODY_EOF"
+            cat release-notes.md
+            echo "RELEASE_BODY_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Cache cargo + target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: release-gnu-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml', 'Cargo.toml') }}
+          restore-keys: |
+            release-gnu-
+
+      - name: Install tauri-cli (cached)
+        run: |
+          set -euo pipefail
+          if ! command -v cargo-tauri >/dev/null 2>&1; then
+            cargo install tauri-cli --version "^2.12" --locked
+          fi
+          cargo tauri --version
+
+      # workflow_dispatch = بناء للتحقق فقط، بدون Release.
+      - name: Build only (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: cargo tauri
+          args: --target x86_64-pc-windows-gnu --bundles nsis
+
+      # push tag = build + release نهائي + latest.json + التواقيع عبر tauri-action.
+      - name: Build and publish release (tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: cargo tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: VideoForge ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --target x86_64-pc-windows-gnu --bundles nsis
+
+      - name: Collect installer + portable copy
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          BUNDLE="target/x86_64-pc-windows-gnu/release/bundle/nsis"
+          mkdir -p dist
+          SETUP=$(find "$BUNDLE" -maxdepth 1 -name '*-setup.exe' | head -n 1 || true)
+          if [ -z "${SETUP:-}" ]; then
+            echo "::error::NSIS installer not found in $BUNDLE"
+            ls -la "$BUNDLE" || true
+            exit 1
+          fi
+          cp "$SETUP" videoforge-windows-gnu-installer.exe
+          cp "$SETUP.sig" videoforge-windows-gnu-installer.exe.sig 2>/dev/null || true
+
+          cp "target/x86_64-pc-windows-gnu/release/VideoForge.exe" dist/
+          DLL=$(find target -name WebView2Loader.dll | head -n 1 || true)
+          if [ -n "${DLL:-}" ]; then cp "$DLL" dist/; fi
+
+          python - "$VERSION" <<'PY'
+          import pathlib, sys, zipfile
+          version = sys.argv[1]
+          root = pathlib.Path("dist")
+          out = pathlib.Path(f"videoforge-windows-gnu-portable-v{version}.zip")
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+              for path in sorted(root.iterdir()):
+                  if path.is_file():
+                      archive.write(path, path.name)
+          print("wrote", out, out.stat().st_size, "bytes")
+          PY
+          ls -la dist videoforge-windows-gnu-* || true
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: videoforge-windows-gnu-installer
+          path: |
+            videoforge-windows-gnu-installer.exe
+            videoforge-windows-gnu-installer.exe.sig
+          if-no-files-found: error
+
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: videoforge-windows-gnu-portable
+          path: videoforge-windows-gnu-portable-v*.zip
+          if-no-files-found: error
+
+      - name: Attach portable zip + renamed installer to release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release upload "${GITHUB_REF_NAME}" \
+            videoforge-windows-gnu-portable-v*.zip \
+            videoforge-windows-gnu-installer.exe \
+            videoforge-windows-gnu-installer.exe.sig \
+            --clobber
+
+  notify-failure:
+    name: open issue with log tail
+    needs: [build]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create failure issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          REPO="${{ github.repository }}"
+          RUN_ID="${{ github.run_id }}"
+          # الـ run ما زال جارياً، لذلك نجلب لوج الوظيفة الفاشلة تحديداً.
+          JOB_ID=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure") | .id' | head -n 1 || true)
+          if [ -n "${JOB_ID:-}" ]; then
+            gh api "repos/${REPO}/actions/jobs/${JOB_ID}/logs" > run.log 2>/dev/null || true
+          fi
+          if [ ! -s run.log ]; then
+            gh run view "${RUN_ID}" --repo "${REPO}" --log > run.log 2>/dev/null || true
+          fi
+          tail -n 300 run.log > tail.log || true
+          {
+            echo "فشل بناء/إصدار VideoForge."
+            echo
+            echo "- التشغيل: ${{ github.server_url }}/${REPO}/actions/runs/${RUN_ID}"
+            echo "- المرجع: \`${{ github.ref_name }}\`"
+            echo "- الـ commit: \`${{ github.sha }}\`"
+            echo
+            echo '```'
+            cat tail.log
+            echo '```'
+          } > issue-body.md
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "فشل الإصدار: ${{ github.ref_name }}" \
+            --body-file issue-body.md || true

@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "dist/**"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  windows-gnu:
+    name: fmt / clippy / test / build (x86_64-pc-windows-gnu)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MinGW-w64 (gcc)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc
+          path-type: inherit
+
+      - name: Put MinGW gcc on PATH
+        run: echo "C:/msys64/mingw64/bin" >> "$GITHUB_PATH"
+
+      - name: Install Rust GNU toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable-x86_64-pc-windows-gnu \
+            --profile minimal \
+            --component rustfmt \
+            --component clippy \
+            --target x86_64-pc-windows-gnu \
+            --no-self-update
+          rustup default stable-x86_64-pc-windows-gnu
+          rustc -Vv
+          gcc --version | head -n 1
+
+      - name: Cache cargo + target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-gnu-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml', 'Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gnu-
+
+      - name: cargo fmt --check
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy (no warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # يشمل اختبارات الـ validator: حتمية الرسم، رفض الكود الممنوع، تعقيم SVG.
+      - name: cargo test
+        run: cargo test --workspace
+
+      - name: cargo build --release (GNU)
+        run: cargo build --release --target x86_64-pc-windows-gnu
+
+      - name: Collect exe + WebView2Loader.dll
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cp target/x86_64-pc-windows-gnu/release/VideoForge.exe artifacts/
+          DLL=$(find target -name WebView2Loader.dll | head -n 1 || true)
+          if [ -n "${DLL:-}" ]; then
+            cp "$DLL" artifacts/
+          else
+            echo "::warning::WebView2Loader.dll not found in target/ (tauri-build copies it for GNU targets)"
+          fi
+          ls -la artifacts
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: videoforge-windows-gnu
+          path: artifacts/**
+          if-no-files-found: error

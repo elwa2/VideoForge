@@ -1,0 +1,12 @@
+[package]
+name = "videoforge-render"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "الرندر في VideoForge: فحص الكود المولَّد، الفريمات، وffmpeg"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,21 @@
+# بناء Rust — ممنوع أن يوجد target داخل المشروع
+/target
+**/target/
+
+# مخرجات الإصدار والأدوات
+/dist
+/bin
+/artifacts
+/vendor
+
+# Node (غير مستخدم في البناء، مجرد أثر محتمل)
+node_modules/
+__pycache__/
+*.pyc
+
+# مؤقتات وملفات نظام
+*.log
+*.pdb
+*.tmp
+Thumbs.db
+.DS_Store
