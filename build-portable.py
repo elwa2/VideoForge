@@ -129,10 +129,10 @@ def save_state(sha: str) -> None:
 def changed_files(since_sha: str | None) -> list[str]:
     """الملفات المتغيرة: في شجرة العمل + منذ آخر بناء ناجح."""
     paths: set[str] = set()
-    dirty = run(["git", "status", "--porcelain"])
-    for line in dirty.splitlines():
-        if len(line) > 3:
-            paths.add(line[3:].strip().strip('"'))
+    # `ls-files` يعيد المسارات وحدها بلا بادئة حالة، فيتفادى أي خلل في تفكيك --porcelain.
+    for line in run(["git", "ls-files", "-m", "-o", "--exclude-standard"]).splitlines():
+        if line.strip():
+            paths.add(line.strip().replace("\\", "/"))
     if since_sha:
         exists = subprocess.run(
             ["git", "cat-file", "-e", f"{since_sha}^{{commit}}"],
@@ -142,7 +142,7 @@ def changed_files(since_sha: str | None) -> list[str]:
         if exists.returncode == 0:
             for line in run(["git", "diff", "--name-only", since_sha, "HEAD"]).splitlines():
                 if line.strip():
-                    paths.add(line.strip())
+                    paths.add(line.strip().replace("\\", "/"))
     return sorted(paths)
 
 
@@ -164,7 +164,7 @@ def commit_and_push(message: str) -> None:
 
 def find_run(token: str, sha: str, *, trigger: bool) -> int:
     """يجد run لـ ci.yml على هذا الـ commit، ويشغّله يدوياً لو لم يظهر (تغييرات .md فقط)."""
-    deadline = time.time() + (180 if not trigger else 60)
+    deadline = time.time() + 120
     while time.time() < deadline:
         listing = gh(
             ["run", "list", "--repo", REMOTE, "--workflow", WORKFLOW, "--limit", "10",
@@ -175,10 +175,8 @@ def find_run(token: str, sha: str, *, trigger: bool) -> int:
         for entry in runs:
             if entry.get("headSha") == sha:
                 return int(entry["databaseId"])
-        if trigger:
-            break
         time.sleep(10)
-    log("• لا يوجد run لهذا الـ commit، أشغّل ci.yml يدوياً…")
+    log("• لم يظهر تشغيل تلقائي لهذا الـ commit، أشغّل ci.yml يدوياً…")
     gh(["workflow", "run", WORKFLOW, "--repo", REMOTE, "--ref", BRANCH], token)
     time.sleep(20)
     listing = gh(
