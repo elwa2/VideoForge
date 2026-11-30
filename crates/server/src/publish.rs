@@ -266,10 +266,7 @@ async fn process_queue(state: &AppState) -> Result<(), ApiError> {
     state.with_store(|store| store.queue_reset_running())?;
     state.with_store(|store| store.set_meta(META_LAST_ERROR, ""))?;
 
-    loop {
-        let Some(item) = state.with_store(|store| store.queue_next())? else {
-            break;
-        };
+    while let Some(item) = state.with_store(|store| store.queue_next())? {
         let meta = meta_from_queue(&item);
         if let Err(error) = meta.validate(now_secs()) {
             state.with_store(|store| store.queue_fail(item.id, &error.to_string()))?;

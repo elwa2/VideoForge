@@ -224,11 +224,9 @@ pub(crate) fn map_youtube_error(error: YouTubeError) -> ApiError {
             ApiError::bad_request(message)
         }
         YouTubeError::Api {
-            status,
+            status: 403,
             message: api_message,
-        } if status == 403 => {
-            ApiError::bad_request(format!("رفض يوتيوب الرفع (403): {api_message}"))
-        }
+        } => ApiError::bad_request(format!("رفض يوتيوب الرفع (403): {api_message}")),
         _ => ApiError::internal(message),
     }
 }
