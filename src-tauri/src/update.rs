@@ -5,7 +5,7 @@
 //! حزمة غير موقّعة قبل التثبيت.
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_plugin_updater::UpdaterExt;
 
 /// حالة التحديث كما تعرضها الواجهة.
