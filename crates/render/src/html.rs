@@ -128,7 +128,7 @@ pub fn document(scene: &str, data: &PreviewData) -> Result<String, Error> {
         "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n",
     );
     html.push_str("<meta name=\"viewport\" content=\"width=");
-    let _ = write!(html, "{}, initial-scale=1\">\n", data.width);
+    let _ = writeln!(html, "{}, initial-scale=1\">", data.width);
     html.push_str("<meta http-equiv=\"Content-Security-Policy\" content=\"");
     html.push_str(SANDBOX_CSP);
     html.push_str("\">\n<title>VideoForge preview</title>\n<style>");
