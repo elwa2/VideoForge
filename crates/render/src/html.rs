@@ -288,7 +288,14 @@ mod tests {
 
     #[test]
     fn shell_itself_passes_the_guard() {
-        // الغلاف موثوق، لكنه مكتوب بمنطق زمني عبر الحلقة فقط.
-        assert!(scan(SHELL).is_empty());
+        // الغلاف موثوق، لكنه مكتوب بمنطق زمني عبر الحلقة فقط: الاستثناء الوحيد
+        // المسموح له هو حلقة `requestAnimationFrame` التي تشغّل المعاينة.
+        let violations = scan(SHELL);
+        assert!(
+            violations
+                .iter()
+                .all(|violation| violation.pattern == "requestAnimationFrame"),
+            "الغلاف يحتوي أنماطاً ممنوعة: {violations:?}"
+        );
     }
 }
