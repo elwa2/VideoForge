@@ -2,16 +2,19 @@
 """بناء نسخة محمولة (portable) من VideoForge عبر GitHub Actions.
 
 لا يبني شيئاً محلياً — قاعدة المشروع تمنع cargo build محلياً. السكربت يدفع تعديلاتك،
-ينتظر CI، ينزّل الـ artifact، ثم يجمّع مجلداً محمولاً جاهزاً للتشغيل:
+ينتظر CI، ينزّل الـ artifact، ثم يبني مجلداً محمولاً جاهزاً للتشغيل:
 
-    VideoForge-portable/
+    VideoForge-portable/     (المجلد الافتراضي: artifacts/VideoForge-portable)
         VideoForge.exe
-        WebView2Loader.dll
+        WebView2Loader.dll   (نسخة x64 فقط؛ أي معمارية أخرى تعطي خطأ 0xc000007b)
         ui/                  (الواجهة الساكنة — التطبيق يقرأها من بجانب الـ exe)
         resources/ffmpeg.exe (اختياري، إن كان ffmpeg موجوداً على جهازك)
 
+كل تشغيل يعيد بناء نفس المجلد ويستبدل النسخة السابقة (لا بقايا ولا نسخ مكررة)،
+ويتحقق قبل التسليم أن الـ exe والـ DLL معماريتهما x64 وأن ui/ مكتملة.
+
 الاستخدام:
-    python build-portable.py                  # بناء كامل
+    python build-portable.py                  # أنشئ/حدّث النسخة في مكانها
     python build-portable.py -m "رسالة الدفع"  # رسالة commit مخصّصة
     python build-portable.py --force          # أعد البناء ولو لا توجد تغييرات
     python build-portable.py --ui-only        # عدّلت ui/ فقط: حدّث المجلد بلا CI
@@ -275,17 +278,56 @@ def pe_machine(path: Path) -> int | None:
     return int.from_bytes(signature_and_machine[4:6], "little")
 
 
+def folder_problems(out_dir: Path) -> list[str]:
+    """ما ينقص النسخة الموجودة (قائمة فارغة = نسخة سليمة جاهزة للتشغيل)."""
+    problems: list[str] = []
+    exe = out_dir / "VideoForge.exe"
+    dll = out_dir / "WebView2Loader.dll"
+    if not exe.is_file():
+        problems.append("VideoForge.exe غير موجود")
+    elif pe_machine(exe) != PE_MACHINE_X64:
+        problems.append("VideoForge.exe ليس x64")
+    if not dll.is_file():
+        problems.append("WebView2Loader.dll غير موجود")
+    elif pe_machine(dll) != PE_MACHINE_X64:
+        problems.append("WebView2Loader.dll ليس x64 (يسبب 0xc000007b)")
+    if not (out_dir / "ui" / "index.html").is_file():
+        problems.append("مجلد ui/ غير مكتمل")
+    return problems
+
+
+def clean_output(out_dir: Path) -> None:
+    """يفرّغ محتوى المجلد ويبقي المجلد نفسه (فأي اختصار أو مسار سابق يظل صالحاً)."""
+    if not out_dir.exists():
+        return
+    for entry in out_dir.iterdir():
+        try:
+            if entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
+        except OSError as error:
+            fail(
+                f"تعذّر استبدال {entry.name}: {error}\n"
+                "أغلق VideoForge إن كان مفتوحاً (الملف يكون مشغولاً) ثم أعد المحاولة."
+            )
+
+
 def assemble(exe_source: Path, out_dir: Path) -> None:
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """يبني النسخة في مجلد مؤقت ثم يستبدل به المجلد القديم، فلا تبقى بقايا نسخة سابقة."""
+    staging = out_dir.with_name(out_dir.name + ".new")
+    clean_output(staging)
+    staging.mkdir(parents=True, exist_ok=True)
+
     exe = exe_source / "VideoForge.exe"
     if not exe.is_file():
-        found = list(exe_source.glob("*.exe"))
+        found = sorted(exe_source.glob("*.exe"))
         if not found:
             fail(f"لا يوجد exe داخل {exe_source}")
         exe = found[0]
-    shutil.copy2(exe, out_dir / "VideoForge.exe")
+    shutil.copy2(exe, staging / "VideoForge.exe")
 
-    if pe_machine(out_dir / "VideoForge.exe") != PE_MACHINE_X64:
+    if pe_machine(staging / "VideoForge.exe") != PE_MACHINE_X64:
         fail("الـ exe في الـ artifact ليس x64؛ لا تشغّله على Windows x64.")
 
     dll = next(iter(exe_source.glob("WebView2Loader.dll")), None)
@@ -297,17 +339,32 @@ def assemble(exe_source: Path, out_dir: Path) -> None:
             "أعد البناء بعد تحديث ci.yml، أو ضع نسخة x64 منه بجانب الـ exe."
         )
     else:
-        shutil.copy2(dll, out_dir / "WebView2Loader.dll")
+        shutil.copy2(dll, staging / "WebView2Loader.dll")
 
-    copy_ui(out_dir)
-    ffmpeg = copy_ffmpeg(out_dir)
+    copy_ui(staging)
+    ffmpeg = copy_ffmpeg(staging)
 
+    # الاستبدال: نمسح محتوى المجلد القديم ونضع النسخة الجديدة في نفس المكان.
+    clean_output(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for entry in sorted(staging.iterdir()):
+        shutil.move(str(entry), str(out_dir / entry.name))
+    clean_output(staging)
+
+    problems = folder_problems(out_dir)
+    if problems:
+        fail("النسخة الناتجة غير سليمة: " + "، ".join(problems))
+
+    report(out_dir, ffmpeg is not None)
+
+
+def report(out_dir: Path, has_ffmpeg: bool) -> None:
     total = sum(p.stat().st_size for p in out_dir.rglob("*") if p.is_file())
     log("")
-    log(f"✓ النسخة المحمولة جاهزة: {out_dir}")
+    log(f"✓ النسخة المحمولة جاهزة (استُبدلت النسخة السابقة): {out_dir}")
     log(f"  الحجم: {total / (1024 * 1024):.1f} م.ب (بلا تثبيت، لا يستهلك مساحة أخرى)")
-    log(f"  ffmpeg: {'مضمّن في resources/ffmpeg.exe' if ffmpeg else 'غير موجود — ميزات الرسم/التصدير تحتاجه'}")
-    log("  شغّل: VideoForge.exe (يحتاج WebView2، وهو مثبّت افتراضياً على Windows 10/11).")
+    log(f"  ffmpeg: {'مضمّن في resources/ffmpeg.exe' if has_ffmpeg else 'غير موجود — ميزات الرسم/التصدير تحتاجه'}")
+    log(f"  شغّل: {out_dir / 'VideoForge.exe'}")
     log("  مهم: ابقَ مجلد ui/ بجانب الـ exe — التطبيق يقرأ الواجهة من القرص.")
 
 
@@ -326,23 +383,38 @@ def main() -> int:
     log("(البناء على GitHub Actions، لا شيء يُبنى على جهازك)\n")
 
     changed = changed_files(state.get("sha"))
-    built_exists = (out_dir / "VideoForge.exe").is_file()
+    problems = folder_problems(out_dir)
+    exe_ready = (out_dir / "VideoForge.exe").is_file() and pe_machine(out_dir / "VideoForge.exe") == PE_MACHINE_X64
 
     if args.ui_only:
-        if not built_exists:
-            fail("لا توجد نسخة محمولة سابقة في هذا المجلد؛ شغّل البناء الكامل أولاً.")
-        log("• تحديث ui/ فقط (بلا إعادة بناء)…")
-        copy_ui(out_dir)
-        log(f"✓ حُدِّثت الواجهة في {out_dir}")
-        return 0
+        if not exe_ready:
+            log("• لا توجد نسخة سليمة بعد — أبني نسخة كاملة بدل تحديث ui/ وحدها.")
+        else:
+            log("• تحديث ui/ فقط (بلا إعادة بناء)…")
+            copy_ui(out_dir)
+            remaining = folder_problems(out_dir)
+            if remaining:
+                fail("النسخة غير سليمة بعد تحديث ui/: " + "، ".join(remaining))
+            log(f"✓ حُدِّثت الواجهة في {out_dir} (نفس الـ exe).")
+            return 0
 
-    if not changed and not args.force and built_exists:
-        log("✓ لا توجد تغييرات، والنسخة المحمولة موجودة بالفعل. (--force لإعادة البناء)")
-        return 0
+    if not changed and not args.force:
+        if exe_ready and not problems:
+            log("✓ لا توجد تعديلات جديدة، والنسخة الموجودة سليمة — لا شيء لفعله.")
+            log(f"  شغّل: {out_dir / 'VideoForge.exe'}")
+            return 0
+        if problems:
+            log("• النسخة الموجودة ناقصة أو خاطئة:")
+            for problem in problems:
+                log(f"    - {problem}")
+            log("  أعيد بناءها في نفس المكان…")
 
-    if built_exists and only_ui(changed) and not args.force:
-        log("• التغييرات كلها في ui/ — لا تحتاج إعادة بناء Rust.")
+    if changed and only_ui(changed) and exe_ready and not problems and not args.force:
+        log("• التعديلات في ui/ فقط — أحدّث الواجهة بدون إعادة بناء Rust.")
         copy_ui(out_dir)
+        remaining = folder_problems(out_dir)
+        if remaining:
+            fail("النسخة غير سليمة بعد تحديث ui/: " + "، ".join(remaining))
         log(f"✓ حُدِّثت الواجهة في {out_dir} (نفس الـ exe).")
         return 0
 
@@ -368,4 +440,14 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit as exit_code:
+        # لو شغّلت الملف بالنقر المزدوج: لا تغلق النافذة قبل قراءة الخطأ.
+        code = exit_code.code if isinstance(exit_code.code, int) else 0
+        if code != 0 and sys.stdin is not None and sys.stdin.isatty():
+            try:
+                input("\nاضغط Enter للإغلاق…")
+            except (EOFError, KeyboardInterrupt):
+                pass
+        raise
