@@ -55,8 +55,8 @@ impl Fft {
         let n = self.n;
         assert_eq!(re.len(), n);
         assert_eq!(im.len(), n);
-        for i in 0..n {
-            let j = self.reversed[i] as usize;
+        for (i, &reversed) in self.reversed.iter().enumerate().take(n) {
+            let j = reversed as usize;
             if j > i {
                 re.swap(i, j);
                 im.swap(i, j);

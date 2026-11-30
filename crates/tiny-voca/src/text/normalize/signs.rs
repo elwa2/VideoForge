@@ -138,10 +138,7 @@ fn no_phrase(chars: &[char], index: usize) -> bool {
         "and", "or", "then", "if", "when", "where", "while", "for", "is", "are", "was", "but",
         "so", "in",
     ];
-    if KEEP.contains(&word.as_str()) || word == "to" {
-        return true;
-    }
-    false
+    KEEP.contains(&word.as_str()) || word == "to"
 }
 
 /// A figure, a single letter or a closing bracket: the end of a value.
