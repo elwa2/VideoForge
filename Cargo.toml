@@ -7,6 +7,7 @@ members = [
     "crates/render",
     "crates/youtube",
     "crates/channel",
+    "crates/content",
     "crates/store",
     "crates/server",
     "src-tauri",
@@ -17,6 +18,7 @@ members = [
 [workspace.dependencies]
 anyhow = "1.0"
 base64 = "0.22"
+getrandom = "0.2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 keyring = "4.2"
 reqwest = { version = "0.12", default-features = false, features = [
@@ -43,7 +45,7 @@ tokio = { version = "1.40", features = [
     "process",
     "io-util",
 ] }
-tower-http = { version = "0.6", features = ["fs"] }
+tower-http = { version = "0.6", features = ["fs", "cors"] }
 tract-onnx = "0.23"
 axum = "0.8"
 

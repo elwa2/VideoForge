@@ -60,6 +60,19 @@ impl Stage {
         }
     }
 
+    /// الاسم العربي الظاهر في الواجهة.
+    pub fn label_ar(self) -> &'static str {
+        match self {
+            Stage::Script => "النص",
+            Stage::Voice => "الصوت",
+            Stage::Timing => "التوقيتات",
+            Stage::Storyboard => "الـ storyboard",
+            Stage::Code => "كود المشاهد",
+            Stage::Render => "الرندر",
+            Stage::Publish => "النشر",
+        }
+    }
+
     /// المرحلة التالية، أو `None` لو كانت الأخيرة.
     pub fn next(self) -> Option<Stage> {
         Stage::ALL.get(self.index() + 1).copied()
@@ -110,6 +123,13 @@ mod tests {
         assert_eq!(Stage::ALL.len(), 7);
         for (index, stage) in Stage::ALL.iter().enumerate() {
             assert_eq!(stage.index(), index);
+        }
+    }
+
+    #[test]
+    fn every_stage_has_an_arabic_label() {
+        for stage in Stage::ALL {
+            assert!(!stage.label_ar().is_empty());
         }
     }
 

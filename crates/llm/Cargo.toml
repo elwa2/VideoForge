@@ -8,8 +8,7 @@ publish = false
 description = "مزوّدو نماذج اللغة في VideoForge: OpenAI / Anthropic / Gemini + streaming"
 
 [dependencies]
+reqwest.workspace = true
 serde.workspace = true
-thiserror.workspace = true
-
-[dev-dependencies]
 serde_json.workspace = true
+thiserror.workspace = true

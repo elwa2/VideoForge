@@ -34,6 +34,15 @@ impl QuotaTracker {
         }
     }
 
+    /// متتبّع بحالة مستهلكة محفوظة (استئناف بعد إعادة تشغيل التطبيق).
+    pub fn with_used(limit: i64, used: i64) -> Self {
+        let limit = limit.max(0);
+        QuotaTracker {
+            limit,
+            used: used.clamp(0, limit),
+        }
+    }
+
     /// الحد اليومي.
     pub fn limit(&self) -> i64 {
         self.limit
@@ -103,6 +112,16 @@ mod tests {
         let cost = COST_CHANNELS_LIST + COST_PLAYLIST_ITEMS_LIST + 2 * COST_VIDEOS_LIST;
         assert!(cost < 10);
         assert!(COST_SEARCH_LIST > cost);
+    }
+
+    #[test]
+    fn resumes_from_stored_usage() {
+        let tracker = QuotaTracker::with_used(DEFAULT_DAILY_QUOTA, 4_000);
+        assert_eq!(tracker.used(), 4_000);
+        assert_eq!(tracker.remaining(), 6_000);
+        // القيمة المحفوظة لا تتجاوز الحد.
+        let clamped = QuotaTracker::with_used(100, 500);
+        assert_eq!(clamped.remaining(), 0);
     }
 
     #[test]

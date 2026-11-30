@@ -1,4 +1,7 @@
 //! وضع المتصفح (`--web`): نفس الواجهة ونفس المحرك على 127.0.0.1:8741.
+//!
+//! في وضع Tauri يعمل نفس الخادم في الخلفية، ونافذة Tauri تتصل به، حتى تبقى طبقة
+//! الواجهة واحدة (`ui/api.js`) في الوضعين.
 
 use std::path::PathBuf;
 
@@ -64,4 +67,38 @@ pub fn run() -> anyhow::Result<()> {
         videoforge_server::serve(ui_dir, videoforge_server::DEFAULT_PORT).await?;
         Ok::<(), anyhow::Error>(())
     })
+}
+
+/// تشغيل الخادم المحلي في خيط منفصل لنافذة Tauri.
+///
+/// فشل التشغيل (مثلاً نسخة أخرى تعمل على نفس المنفذ) لا يُغلق التطبيق: الواجهة
+/// تعرض حالة «المحرك غير متصل» بدل الانهيار.
+pub fn start_background() {
+    let ui_dir = match ui_dir() {
+        Ok(dir) => dir,
+        Err(error) => {
+            eprintln!("{error}");
+            return;
+        }
+    };
+
+    std::thread::spawn(move || {
+        let runtime = match tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(runtime) => runtime,
+            Err(error) => {
+                eprintln!("تعذّر تجهيز وقت تشغيل الخادم المحلي: {error}");
+                return;
+            }
+        };
+        let served = runtime.block_on(videoforge_server::serve(
+            ui_dir,
+            videoforge_server::DEFAULT_PORT,
+        ));
+        if let Err(error) = served {
+            eprintln!("{error}");
+        }
+    });
 }

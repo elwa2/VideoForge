@@ -8,5 +8,7 @@ publish = false
 description = "الصوت في VideoForge: Edge TTS، oddadmix، والتوقيتات"
 
 [dependencies]
+reqwest.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true

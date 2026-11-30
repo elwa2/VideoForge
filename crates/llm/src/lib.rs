@@ -4,6 +4,8 @@
 //! و Gemini native. كل مزوّد يُعرَّف بمعرّف صغير يُستخدم أيضاً اسماً للكريدنشال
 //! في OS keychain، ولا يُخزَّن أي مفتاح في ملف نصي.
 
+pub mod chat;
+pub mod http;
 pub mod protocol;
 pub mod provider;
 

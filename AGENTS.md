@@ -125,11 +125,13 @@ crates/core                pipeline / state machine / الطابور (لا يع�
 crates/llm                 مزوّدو OpenAI / Anthropic / Gemini + streaming
 crates/tts                 Edge TTS، oddadmix، التوقيتات والتطبيع
 crates/render              ffmpeg + frames + validator الكود المولَّد
-crates/youtube             OAuth/PKCE، الرفع، الحصة
+crates/youtube             OAuth/PKCE، الرفع، الحصة، طابور النشر
 crates/channel             تحليل القناة، الـ brief، الهوية، تعقيم SVG
+crates/content             الأفكار والنص والـ storyboard (توليد وتحقق)
 crates/store               SQLite (rusqlite bundled) + keychain
 crates/server              axum: REST + SSE + تقديم ui/ على 127.0.0.1
-src-tauri                  غلاف Tauri رفيع (grep: لا منطق هنا)
+src-tauri                  غلاف Tauri رفيع (أوامر التحديث فقط، لا منطق)
+build-release.py           أداة الإصدار للمطوّر: تحدّث الإصدار وتدفع tag ثم تتابع Actions
 ui                         HTML/CSS/JS ساكنة (api.js هي الطبقة الوحيدة للمحرك)
 .github/workflows          ci.yml / release.yml
 ```

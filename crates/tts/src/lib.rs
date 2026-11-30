@@ -2,9 +2,13 @@
 //!
 //! الصوت يُولَّد قبل الـ HTML، والـ HTML المولَّد لا يستخدم أي صوت خاص به.
 
+pub mod speech;
 pub mod timing;
+pub mod wav;
 
-pub use timing::{proportional_split, WordTiming};
+pub use speech::{synthesize_wav, SpeechRequest};
+pub use timing::{build_timings, proportional_split, WordTiming};
+pub use wav::duration_secs;
 
 /// محرّك الصوت المستخدم لبروفايل قناة.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -20,6 +24,8 @@ pub enum Engine {
     Deepgram,
     /// ملف صوتي يرفعه المستخدم بدل TTS.
     CustomFile,
+    /// مزوّد متوافق مع OpenAI (`POST /audio/speech`) ينتج WAV.
+    Provider,
 }
 
 impl Engine {
@@ -46,6 +52,12 @@ pub struct VoiceProfile {
     /// سرعة النطق (1.0 = طبيعي).
     #[serde(default = "default_rate")]
     pub rate: f32,
+    /// مزوّد الـ LLM/الصوت المحفوظ (لازم مع `Engine::Provider`).
+    #[serde(default)]
+    pub provider_id: Option<String>,
+    /// موديل الصوت لدى المزوّد (مثل `gpt-4o-mini-tts`).
+    #[serde(default)]
+    pub model: String,
 }
 
 fn default_rate() -> f32 {
@@ -62,6 +74,10 @@ pub enum Error {
     /// فشل توليد الصوت.
     #[error("تعذّر توليد الصوت: {0}")]
     Synthesis(String),
+
+    /// ملف صوت غير صالح.
+    #[error("ملف صوت غير صالح: {0}")]
+    InvalidAudio(String),
 
     /// فشل قراءة/كتابة ملف الصوت.
     #[error("خطأ في ملف الصوت: {0}")]

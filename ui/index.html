@@ -7,15 +7,877 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="placeholder">
-      <span class="pill" id="status">جارٍ التحقق من المحرك…</span>
-      <h1>VideoForge</h1>
-      <p>
-        هيكل المشروع جاهز. واجهة الاستوديو (App Shell + Title Bar) تُبنى في المرحلة
-        التالية.
-      </p>
-      <p class="mono">الإصدار <span id="version">—</span></p>
-    </main>
-    <script src="app.js"></script>
+    <header class="titlebar" id="titlebar" data-tauri-drag-region>
+      <div class="titlebar-brand" data-tauri-drag-region>
+        <span class="logo" aria-hidden="true">V</span>
+        <span class="titlebar-name">VideoForge</span>
+        <span class="chip">استوديو</span>
+      </div>
+      <div class="titlebar-controls" id="win-controls" hidden>
+        <button class="win-btn" id="win-min" type="button" title="تصغير" aria-label="تصغير">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" /></svg>
+        </button>
+        <button class="win-btn" id="win-max" type="button" title="تكبير" aria-label="تكبير">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1" /></svg>
+        </button>
+        <button class="win-btn win-btn--close" id="win-close" type="button" title="إغلاق" aria-label="إغلاق">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="side-section">
+          <p class="side-title">الاستوديو</p>
+          <nav class="nav-list" aria-label="الاستوديو">
+            <button class="nav-item is-active" type="button" data-view="channel">
+              <span class="nav-mark" aria-hidden="true"></span>
+              القناة
+            </button>
+            <button class="nav-item" type="button" data-view="content">
+              <span class="nav-mark" aria-hidden="true"></span>
+              المحتوى
+            </button>
+            <button class="nav-item" type="button" data-view="voice">
+              <span class="nav-mark" aria-hidden="true"></span>
+              الصوت
+            </button>
+            <button class="nav-item" type="button" data-view="code">
+              <span class="nav-mark" aria-hidden="true"></span>
+              الكود
+            </button>
+            <button class="nav-item" type="button" data-view="render">
+              <span class="nav-mark" aria-hidden="true"></span>
+              الرندر
+            </button>
+            <button class="nav-item" type="button" data-view="publish">
+              <span class="nav-mark" aria-hidden="true"></span>
+              النشر
+            </button>
+          </nav>
+        </div>
+
+        <div class="side-section">
+          <p class="side-title">الإعدادات</p>
+          <nav class="nav-list" aria-label="الإعدادات">
+            <button class="nav-item" type="button" data-view="providers">
+              <span class="nav-mark" aria-hidden="true"></span>
+              المزوّدون
+            </button>
+            <button class="nav-item" type="button" data-view="update">
+              <span class="nav-mark" aria-hidden="true"></span>
+              التحديثات
+              <span class="chip chip--accent" id="update-badge" hidden>جديد</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="side-section side-section--grow">
+          <p class="side-title">خط الإنتاج</p>
+          <nav class="nav-list" id="nav-stages" aria-label="مراحل خط الإنتاج"></nav>
+        </div>
+
+        <div class="side-footer">
+          <span class="status-dot" id="side-dot"></span>
+          <span id="side-status">جارٍ التحقق…</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="view" id="view-channel">
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>القناة</h1>
+              <p>
+                عرّف القناة مرة واحدة: يحلّل المحرك المجال والجمهور ثم ينتج brief
+                وهوية بصرية تمر بفحص تباين WCAG قبل الاعتماد.
+              </p>
+            </div>
+            <div class="view-actions">
+              <span class="badge" id="channel-approved" hidden>معتمدة ✓</span>
+            </div>
+          </div>
+
+          <div class="channel-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">بيانات القناة</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <form id="channel-form" autocomplete="off">
+                <div class="grid-2">
+                  <label class="field">
+                    <span>اسم القناة</span>
+                    <input id="c-name" type="text" placeholder="عارف ليه" required />
+                  </label>
+                  <label class="field">
+                    <span>المجال</span>
+                    <input id="c-niche" type="text" placeholder="تبسيط التقنية" />
+                  </label>
+                </div>
+
+                <div class="grid-2">
+                  <label class="field">
+                    <span>الجمهور المستهدف</span>
+                    <input id="c-audience" type="text" placeholder="شباب مهتم بالتقنية" />
+                  </label>
+                  <label class="field">
+                    <span>لغة المحتوى</span>
+                    <select id="c-language">
+                      <option value="ar">العربية</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span>وصف القناة</span>
+                  <textarea id="c-description" rows="3" placeholder="وصف القناة كما هو على يوتيوب"></textarea>
+                </label>
+
+                <label class="field">
+                  <span>عناوين فيديوهات سابقة (سطر لكل عنوان)</span>
+                  <textarea id="c-titles" rows="4" dir="auto"></textarea>
+                </label>
+
+                <div class="grid-2">
+                  <label class="field">
+                    <span>مزوّد النموذج</span>
+                    <select id="c-provider"></select>
+                  </label>
+                  <label class="field">
+                    <span>الموديل</span>
+                    <input id="c-model" type="text" dir="ltr" list="model-options" placeholder="gemini-2.5-pro" />
+                    <datalist id="model-options"></datalist>
+                  </label>
+                </div>
+
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="c-save" type="submit">حفظ البيانات</button>
+                  <button class="btn" id="c-analyze" type="button">تحليل القناة</button>
+                </div>
+                <p class="form-note" id="c-note" role="status"></p>
+              </form>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">الـ brief</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <div id="brief-fields" hidden>
+                <label class="field">
+                  <span>الملخص</span>
+                  <textarea id="b-summary" rows="3"></textarea>
+                </label>
+                <label class="field">
+                  <span>الجمهور</span>
+                  <textarea id="b-audience" rows="2"></textarea>
+                </label>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>النبرة</span>
+                    <input id="b-tone" type="text" />
+                  </label>
+                  <label class="field">
+                    <span>التمركز</span>
+                    <input id="b-positioning" type="text" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>محاور المحتوى (سطر لكل محور)</span>
+                  <textarea id="b-pillars" rows="3"></textarea>
+                </label>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>نقاط القوة</span>
+                    <textarea id="b-strengths" rows="3"></textarea>
+                  </label>
+                  <label class="field">
+                    <span>الفرص</span>
+                    <textarea id="b-gaps" rows="3"></textarea>
+                  </label>
+                </div>
+                <label class="field">
+                  <span>كلمات مفتاحية (سطر أو فاصلة لكل كلمة)</span>
+                  <textarea id="b-keywords" rows="2"></textarea>
+                </label>
+                <div class="form-actions">
+                  <button class="btn" id="b-save" type="button">حفظ التعديلات</button>
+                  <button class="btn btn-primary" id="b-identity" type="button">توليد الهوية</button>
+                </div>
+                <p class="form-note" id="b-note" role="status"></p>
+              </div>
+              <p class="empty" id="brief-empty">
+                لا يوجد brief بعد — املأ البيانات ثم اضغط «تحليل القناة».
+              </p>
+            </section>
+
+            <section class="panel panel--wide">
+              <header class="panel-head">
+                <h2 class="panel-title">الهوية</h2>
+                <span class="step-tag">3</span>
+              </header>
+              <div id="identity-fields" hidden>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>الاسم الظاهر</span>
+                    <input id="i-name" type="text" />
+                  </label>
+                  <label class="field">
+                    <span>الشعار اللفظي</span>
+                    <input id="i-tagline" type="text" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>الوصف (bio)</span>
+                  <textarea id="i-bio" rows="3"></textarea>
+                </label>
+
+                <div class="color-grid">
+                  <label class="field">
+                    <span>الخلفية الأساسية</span>
+                    <span class="color-row">
+                      <input id="i-primary" type="color" />
+                      <code id="i-primary-hex">—</code>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>اللون الثانوي</span>
+                    <span class="color-row">
+                      <input id="i-secondary" type="color" />
+                      <code id="i-secondary-hex">—</code>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>لون التمييز</span>
+                    <span class="color-row">
+                      <input id="i-accent" type="color" />
+                      <code id="i-accent-hex">—</code>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>لون النص</span>
+                    <span class="color-row">
+                      <input id="i-text" type="color" />
+                      <code id="i-text-hex">—</code>
+                    </span>
+                  </label>
+                </div>
+
+                <div class="grid-2">
+                  <label class="field">
+                    <span>الخط</span>
+                    <input id="i-font" type="text" dir="ltr" placeholder="Tahoma" />
+                  </label>
+                  <label class="field">
+                    <span>نص الشعار</span>
+                    <input id="i-logo" type="text" />
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span>الأسلوب البصري</span>
+                  <textarea id="i-visual" rows="2"></textarea>
+                </label>
+                <label class="field">
+                  <span>ستايل الصور المصغرة</span>
+                  <textarea id="i-thumb" rows="2"></textarea>
+                </label>
+                <label class="field">
+                  <span>كلمات مفتاحية</span>
+                  <textarea id="i-keywords" rows="2"></textarea>
+                </label>
+
+                <div class="palette" id="i-palette">
+                  <div class="palette-preview" id="i-preview" dir="rtl">
+                    <span class="palette-sample" id="i-sample">نموذج نص</span>
+                    <span class="palette-accent" id="i-accent-dot"></span>
+                  </div>
+                  <p class="contrast-line" id="i-contrast"></p>
+                </div>
+
+                <div class="form-actions">
+                  <button class="btn" id="i-save" type="button">حفظ التعديلات</button>
+                  <button class="btn btn-primary" id="i-approve" type="button">اعتماد الهوية</button>
+                </div>
+                <p class="form-note" id="i-note" role="status"></p>
+              </div>
+              <p class="empty" id="identity-empty">
+                لا هوية بعد — ولّدها من الـ brief بعد حفظه.
+              </p>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-publish" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>النشر</h1>
+              <p>
+                اربط قناة يوتيوب مرة واحدة (OAuth + PKCE)، ثم ارفع الفيديو الجاهز
+                بجدولة زمنية أو بخصوصية مباشرة. الأسرار تُحفظ في مخزن نظام ويندوز
+                ولا تعود إلى هذه الصفحة.
+              </p>
+            </div>
+          </div>
+
+          <div class="youtube-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">ربط الحساب</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <form id="yt-form" autocomplete="off">
+                <label class="field">
+                  <span>OAuth Client ID</span>
+                  <input id="yt-client-id" type="text" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" />
+                </label>
+                <label class="field">
+                  <span>Client Secret</span>
+                  <input id="yt-client-secret" type="password" dir="ltr" placeholder="••••••" />
+                </label>
+                <div class="form-actions">
+                  <button class="btn" id="yt-save" type="submit">حفظ الإعدادات</button>
+                  <button class="btn btn-primary" id="yt-connect" type="button">ربط الحساب</button>
+                  <button class="btn" id="yt-disconnect" type="button">فصل</button>
+                </div>
+              </form>
+              <p class="stats-line" id="yt-status"></p>
+              <p class="form-note">
+                سجّل رابط إعادة التوجيه هذا في Google Cloud Console ضمن
+                «Authorized redirect URIs»:
+              </p>
+              <p class="hint-code" id="yt-redirect" dir="ltr"></p>
+              <p class="form-note" id="yt-note" role="status"></p>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">الفيديو والجدولة</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <form id="yt-upload-form" autocomplete="off">
+                <label class="field">
+                  <span>العنوان</span>
+                  <input id="yt-title" type="text" maxlength="100" />
+                </label>
+                <label class="field">
+                  <span>الوصف</span>
+                  <textarea id="yt-description" rows="4"></textarea>
+                </label>
+                <label class="field">
+                  <span>الوسوم (مفصولة بفواصل)</span>
+                  <input id="yt-tags" type="text" />
+                </label>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>الخصوصية</span>
+                    <select id="yt-privacy">
+                      <option value="private">خاص</option>
+                      <option value="unlisted">غير مُدرج</option>
+                      <option value="public">عام</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>جدولة النشر (اختياري)</span>
+                    <input id="yt-publish-at" type="datetime-local" />
+                  </label>
+                </div>
+                <label class="field field-inline">
+                  <input id="yt-thumbnail" type="checkbox" checked />
+                  <span>رفع الصورة المصغّرة مع الفيديو</span>
+                </label>
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="yt-upload" type="submit">رفع إلى يوتيوب</button>
+                </div>
+              </form>
+              <p class="stats-line" id="yt-result"></p>
+              <p class="form-note" id="yt-upload-note" role="status"></p>
+            </section>
+          </div>
+
+          <section class="panel publish-queue">
+            <header class="panel-head">
+              <h2 class="panel-title">طابور النشر والحصة</h2>
+              <span class="step-tag">3</span>
+            </header>
+            <p class="form-note">
+              الطابور يرفع مهمة واحدة في كل مرة، ويعيد المحاولة تلقائياً حتى 3
+              مرات عند الأخطاء المؤقتة، ويتوقف إذا لم تكفِ حصة يوتيوب اليومية
+              (10,000 وحدة؛ كل رفع 1600 + 50 للصورة المصغّرة).
+            </p>
+            <div class="quota-row">
+              <div class="progress quota-progress">
+                <div class="progress-bar"><span id="pq-quota-fill"></span></div>
+              </div>
+              <p class="stats-line" id="pq-quota"></p>
+            </div>
+            <div class="form-actions">
+              <button class="btn" id="pq-add" type="button">أضف الفيديو إلى الطابور</button>
+              <button class="btn btn-primary" id="pq-run" type="button">تشغيل الطابور</button>
+              <button class="btn" id="pq-refresh" type="button">تحديث</button>
+            </div>
+            <p class="form-note" id="pq-note" role="status"></p>
+            <ul class="queue-list" id="pq-list"></ul>
+            <p class="empty" id="pq-empty">الطابور فارغ.</p>
+          </section>
+        </section>
+
+        <section class="view" id="view-render" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>الرندر</h1>
+              <p>
+                الإطارات تُرسم واحداً واحداً داخل إطار معزول بزمن محدد، ثم يجمعها
+                ffmpeg مع ملف WAV إلى MP4 عمودي 720×1280. الصورة المصغّرة إطار مختار
+                من نفس المسار، فتظهر بالنص العربي الصحيح.
+              </p>
+            </div>
+          </div>
+
+          <div class="render-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">إعدادات الرندر</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <div class="grid-2">
+                <label class="field">
+                  <span>معدّل الإطارات</span>
+                  <select id="r-fps"></select>
+                </label>
+                <label class="field">
+                  <span>الجودة (CRF)</span>
+                  <select id="r-crf">
+                    <option value="18">18 — أفضل</option>
+                    <option value="20">20 — متوازن</option>
+                    <option value="23">23 — أصغر</option>
+                  </select>
+                </label>
+              </div>
+              <p class="stats-line" id="r-meta"></p>
+              <p class="form-note" id="r-ffmpeg"></p>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="r-render" type="button">رندر الفيديو</button>
+                <button class="btn" id="r-thumb" type="button">صورة مصغّرة</button>
+                <button class="btn" id="r-refresh" type="button">تحديث</button>
+              </div>
+              <div class="progress" id="r-progress-wrap" hidden>
+                <div class="progress-bar"><span id="r-progress-fill"></span></div>
+                <p class="stats-line" id="r-progress-text"></p>
+              </div>
+              <p class="form-note" id="r-note" role="status"></p>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">الناتج</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <video id="r-video" controls playsinline muted hidden></video>
+              <p class="empty" id="r-empty">لا فيديو بعد — اضغط «رندر الفيديو».</p>
+              <div class="thumb-row" id="r-thumb-wrap" hidden>
+                <img id="r-thumb-img" alt="الصورة المصغّرة المولّدة" />
+                <p class="stats-line" id="r-thumb-meta"></p>
+              </div>
+            </section>
+          </div>
+
+          <div class="capture-host" aria-hidden="true">
+            <iframe id="r-capture" sandbox="allow-scripts" title="التقاط الإطارات"></iframe>
+          </div>
+        </section>
+
+        <section class="view" id="view-code" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>الكود</h1>
+              <p>
+                كود المشاهد يكتبه النموذج كدالة واحدة <code>renderFrame(ctx, t, data)</code>،
+                ويعمل داخل إطار معزول بلا شبكة ولا صلاحيات. الفحص الثابت يرفض أي وصول
+                ممنوع قبل المعاينة.
+              </p>
+            </div>
+          </div>
+
+          <div class="code-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">كود المشاهد</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="v-code-generate" type="button">توليد الكود</button>
+                <button class="btn" id="v-code-save" type="button">حفظ التعديلات</button>
+              </div>
+              <p class="form-note" id="code-note" role="status"></p>
+              <textarea
+                id="v-code-editor"
+                class="code-editor"
+                dir="ltr"
+                spellcheck="false"
+                placeholder="function renderFrame(ctx, t, data) { … }"
+              ></textarea>
+              <div class="code-report" id="code-report" hidden>
+                <p class="code-report-head">مخالفات الفحص الثابت — لن تعمل المعاينة قبل إصلاحها</p>
+                <ul id="code-report-list"></ul>
+              </div>
+              <p class="stats-line" id="code-stats"></p>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">المعاينة (sandbox)</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <div class="preview-frame">
+                <iframe
+                  id="v-code-preview"
+                  sandbox="allow-scripts"
+                  title="معاينة كود المشاهد"
+                  referrerpolicy="no-referrer"
+                ></iframe>
+              </div>
+              <p class="form-note">
+                الإطار يعمل بـ <code>allow-scripts</code> فقط: بلا نفس الأصل، بلا شبكة،
+                وبلا وصول إلى التطبيق. الكابشن يرسمه الغلاف من توقيتات الكلمات.
+              </p>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-voice" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>الصوت</h1>
+              <p>
+                ولّد التعليق الصوتي من النص أو ارفع ملف WAV جاهزاً. المدة تُقرأ من
+                الملف، وتُوزَّع بعدها توقيتات الكلمات التي يستخدمها الـ storyboard
+                والكابشن.
+              </p>
+            </div>
+          </div>
+
+          <div class="voice-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">إعدادات الصوت</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <form id="voice-form" autocomplete="off">
+                <div class="grid-2">
+                  <label class="field">
+                    <span>المحرّك</span>
+                    <select id="v-engine">
+                      <option value="provider">مزوّد OpenAI-compatible</option>
+                      <option value="custom-file">ملف مرفوع</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>المزوّد</span>
+                    <select id="v-provider"></select>
+                  </label>
+                </div>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>موديل الصوت</span>
+                    <input id="v-model" type="text" dir="ltr" placeholder="gpt-4o-mini-tts" />
+                  </label>
+                  <label class="field">
+                    <span>الصوت</span>
+                    <input id="v-voice" type="text" dir="ltr" placeholder="alloy" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>السرعة (0.5 – 2.0)</span>
+                  <input id="v-rate" type="number" min="0.5" max="2" step="0.1" />
+                </label>
+                <div class="form-actions">
+                  <button class="btn" id="v-save" type="submit">حفظ الإعدادات</button>
+                </div>
+                <p class="form-note" id="voice-settings-note" role="status"></p>
+              </form>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">التوليد والتشغيل</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="v-generate" type="button">توليد الصوت</button>
+                <label class="btn btn-upload">
+                  رفع WAV
+                  <input id="v-upload" type="file" accept=".wav,audio/wav" hidden />
+                </label>
+                <button class="btn" id="v-rebuild" type="button">إعادة بناء التوقيتات</button>
+              </div>
+
+              <audio id="v-audio" controls preload="none" hidden></audio>
+
+              <p class="stats-line" id="v-stats"></p>
+              <p class="form-note" id="voice-note" role="status"></p>
+            </section>
+
+            <section class="panel panel--wide">
+              <header class="panel-head">
+                <h2 class="panel-title">توقيتات الكلمات</h2>
+                <span class="step-tag">3</span>
+              </header>
+              <div class="timings-wrap" id="v-timings-wrap" hidden>
+                <table class="timings">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>الكلمة</th>
+                      <th>البداية</th>
+                      <th>النهاية</th>
+                      <th>المطابقة</th>
+                    </tr>
+                  </thead>
+                  <tbody id="v-timings"></tbody>
+                </table>
+              </div>
+              <p class="empty" id="v-timings-empty">
+                لا توقيتات بعد — ولّد الصوت أو ارفع ملفاً.
+              </p>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-content" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>المحتوى</h1>
+              <p>
+                من الـ brief إلى فيديو جاهز للصوت: أفكار، ثم نص منطوق، ثم storyboard
+                بمشاهد ومدد يمكن تعديلها كلها قبل المتابعة.
+              </p>
+            </div>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel panel--wide">
+              <header class="panel-head">
+                <h2 class="panel-title">أفكار الفيديو</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <div class="form-actions form-actions--start">
+                <label class="field field--inline">
+                  <span>عدد الأفكار</span>
+                  <select id="i-count">
+                    <option value="3">3</option>
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                  </select>
+                </label>
+                <button class="btn btn-primary" id="i-generate" type="button">توليد أفكار</button>
+              </div>
+              <p class="form-note" id="idea-note" role="status"></p>
+              <div class="idea-list" id="idea-list"></div>
+              <p class="empty" id="idea-empty">
+                لا أفكار بعد. يتطلب التوليد أن تكون القناة محلّلة من شاشة القناة.
+              </p>
+            </section>
+
+            <section class="panel panel--wide">
+              <header class="panel-head">
+                <h2 class="panel-title">النص</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <div id="script-fields" hidden>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>عنوان الفيديو</span>
+                    <input id="s-title" type="text" />
+                  </label>
+                  <label class="field">
+                    <span>المدة المستهدفة (ثانية)</span>
+                    <input id="s-target" type="number" min="15" max="600" step="5" />
+                  </label>
+                </div>
+
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="s-generate" type="button">توليد النص</button>
+                  <button class="btn" id="s-add" type="button">إضافة مقطع</button>
+                  <button class="btn" id="s-save" type="button">حفظ النص</button>
+                </div>
+
+                <div class="section-list" id="sections"></div>
+
+                <label class="field">
+                  <span>الختام / الدعوة</span>
+                  <input id="s-cta" type="text" />
+                </label>
+
+                <p class="stats-line" id="script-stats"></p>
+                <p class="form-note" id="script-note" role="status"></p>
+              </div>
+              <p class="empty" id="script-empty">
+                اختر فكرة أولاً، ثم ولّد النص.
+              </p>
+            </section>
+
+            <section class="panel panel--wide">
+              <header class="panel-head">
+                <h2 class="panel-title">الـ storyboard</h2>
+                <span class="step-tag">3</span>
+              </header>
+              <div id="storyboard-fields" hidden>
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="b-generate" type="button">توليد الـ storyboard</button>
+                  <button class="btn" id="b-add" type="button">إضافة مشهد</button>
+                  <button class="btn" id="b-save" type="button">حفظ</button>
+                </div>
+
+                <div class="scene-list" id="scenes"></div>
+
+                <p class="stats-line" id="storyboard-stats"></p>
+                <p class="form-note" id="storyboard-note" role="status"></p>
+              </div>
+              <p class="empty" id="storyboard-empty">
+                ولّد النص أولاً، ثم حوّله إلى مشاهد.
+              </p>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-providers" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>المزوّدون</h1>
+              <p>
+                مزوّدو نماذج اللغة التي يستخدمها المحرك. المفاتيح تُحفظ في مخزن مفاتيح
+                ويندوز، ولا تدخل قاعدة البيانات ولا أي ملف نصي.
+              </p>
+            </div>
+            <div class="view-actions">
+              <button class="btn" id="p-preset-gemini" type="button">Gemini</button>
+              <button class="btn" id="p-preset-openrouter" type="button">OpenRouter</button>
+              <button class="btn btn-primary" id="p-new" type="button">مزوّد مخصص</button>
+            </div>
+          </div>
+
+          <div class="providers-grid">
+            <section class="panel">
+              <h2 class="panel-title">المحفوظون</h2>
+              <div class="provider-list" id="provider-list"></div>
+              <p class="empty" id="provider-empty">
+                لا يوجد مزوّد بعد. ابدأ بـ Gemini أو OpenRouter، أو أضف مزوّداً مخصصاً.
+              </p>
+            </section>
+
+            <section class="panel panel--editor">
+              <h2 class="panel-title" id="editor-title">إضافة مزوّد</h2>
+              <form id="provider-form" autocomplete="off">
+                <div class="grid-2">
+                  <label class="field">
+                    <span>المعرّف</span>
+                    <input id="f-id" type="text" dir="ltr" placeholder="gemini" required />
+                    <small>حروف صغيرة وأرقام و«-» أو «_»</small>
+                  </label>
+                  <label class="field">
+                    <span>الاسم الظاهر</span>
+                    <input id="f-name" type="text" placeholder="Google Gemini" required />
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span>عنوان API</span>
+                  <input id="f-base" type="url" dir="ltr" placeholder="https://api.example.com/v1" required />
+                </label>
+
+                <div class="grid-2">
+                  <label class="field">
+                    <span>البروتوكول</span>
+                    <select id="f-protocol">
+                      <option value="openai-chat-completions">OpenAI Chat Completions</option>
+                      <option value="anthropic-messages">Anthropic Messages</option>
+                      <option value="gemini-native">Gemini (native)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>مفتاح API</span>
+                    <input id="f-key" type="password" dir="ltr" placeholder="sk-…" />
+                    <small id="f-key-state">لا يوجد مفتاح محفوظ</small>
+                  </label>
+                </div>
+
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="p-save" type="submit">حفظ</button>
+                  <button class="btn" id="p-test" type="button">اختبار الاتصال</button>
+                  <button class="btn" id="p-models" type="button">جلب الموديلات</button>
+                  <button class="btn btn-danger" id="p-delete" type="button" hidden>حذف</button>
+                </div>
+
+                <p class="form-note" id="editor-note" role="status"></p>
+
+                <div class="models" id="models-block" hidden>
+                  <h3>الموديلات <span class="chip" id="models-count"></span></h3>
+                  <ul class="model-list" id="models-list"></ul>
+                </div>
+              </form>
+            </section>
+          </div>
+        </section>
+        <section class="view" id="view-update" hidden>
+          <div class="view-head">
+            <div class="view-head-text">
+              <h1>التحديثات</h1>
+              <p>
+                يقرأ التطبيق ملف الإصدار من صفحة إصدارات GitHub، ويتحقق من توقيع
+                الحزمة بالمفتاح العام قبل تثبيتها. لا يُثبَّت أي تحديث غير موقّع.
+              </p>
+            </div>
+          </div>
+
+          <div class="update-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">حالة النسخة</h2>
+                <span class="step-tag">1</span>
+              </header>
+              <p class="stats-line" id="up-version">النسخة الحالية: —</p>
+              <p class="stats-line" id="up-status"></p>
+              <div class="form-actions">
+                <button class="btn" id="up-check" type="button">التحقق من التحديث</button>
+                <button class="btn btn-primary" id="up-install" type="button" hidden>
+                  تنزيل وتثبيت
+                </button>
+              </div>
+              <p class="form-note" id="up-note" role="status"></p>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2 class="panel-title">ما الجديد</h2>
+                <span class="step-tag">2</span>
+              </header>
+              <div class="update-notes" id="up-notes"></div>
+              <p class="empty" id="up-notes-empty">
+                لا ملاحظات إصدار معروضة — نفّذ «التحقق من التحديث» أولاً.
+              </p>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <span class="statusbar-state">
+        <span class="status-dot" id="bar-dot"></span>
+        <span id="bar-status">جارٍ التحقق…</span>
+      </span>
+      <span class="statusbar-meta">
+        <span id="bar-mode">—</span>
+        <span class="sep" aria-hidden="true">•</span>
+        <span id="bar-version">—</span>
+      </span>
+    </footer>
+
+    <script type="module" src="app.js"></script>
   </body>
 </html>

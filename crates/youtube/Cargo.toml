@@ -8,5 +8,10 @@ publish = false
 description = "يوتيوب في VideoForge: قراءة القناة، الرفع، الجدولة، وتتبع الحصة"
 
 [dependencies]
+base64.workspace = true
+getrandom.workspace = true
+reqwest.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true

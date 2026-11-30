@@ -7,6 +7,7 @@
     "frontendDist": "../ui"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
@@ -15,15 +16,16 @@
         "width": 1280,
         "height": 820,
         "minWidth": 960,
-        "minHeight": 600,
+        "minHeight": 620,
         "resizable": true,
-        "decorations": true,
+        "decorations": false,
+        "shadow": true,
         "center": true,
-        "backgroundColor": "#1b1b1c"
+        "backgroundColor": "#111114"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: http://127.0.0.1:8741; media-src 'self' data: blob: http://127.0.0.1:8741; frame-src 'self' http://127.0.0.1:8741; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8741"
     }
   },
   "bundle": {

@@ -1,10 +1,15 @@
 //! القناة: القراءة من YouTube Data API، تحديد اللغة واللهجة، الـ brief،
 //! وتوليد الهوية (Brand Kit) مع الفحوص التلقائية.
 
+pub mod brief;
 pub mod contrast;
+pub mod identity;
+pub mod json;
 pub mod svg;
 
-pub use contrast::{contrast_ratio, Rgb};
+pub use brief::{brief_prompt, parse_brief, ChannelBrief, ChannelInputs, BRIEF_SYSTEM};
+pub use contrast::{contrast_ratio, passes_text_contrast, Rgb, MIN_TEXT_CONTRAST};
+pub use identity::{identity_prompt, parse_identity, ChannelIdentity, IDENTITY_SYSTEM};
 pub use svg::sanitize;
 
 /// أخطاء طبقة القناة برسائل عربية.
@@ -29,4 +34,12 @@ pub enum Error {
     /// لون ليس بصيغة hex صحيحة.
     #[error("لون غير صالح: {0}")]
     InvalidColor(String),
+
+    /// مدخلات أو brief غير صالح.
+    #[error("بيانات القناة غير مكتملة: {0}")]
+    InvalidBrief(String),
+
+    /// هوية غير صالحة.
+    #[error("هوية غير صالحة: {0}")]
+    InvalidIdentity(String),
 }

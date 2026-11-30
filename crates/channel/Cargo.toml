@@ -9,4 +9,5 @@ description = "تحليل القناة وهويتها في VideoForge: الـ br
 
 [dependencies]
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
