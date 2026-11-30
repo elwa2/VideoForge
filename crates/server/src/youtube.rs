@@ -41,6 +41,14 @@ fn pending() -> &'static Mutex<Option<PendingAuth>> {
     &PENDING
 }
 
+/// يسحب طلب الربط المعلّق؛ `None` تعني أن القفل تالف.
+///
+/// القفل لا يعيش عبر أي `.await`، وإلا صار مستقبل المعالج غير `Send`.
+fn take_pending() -> Option<Option<PendingAuth>> {
+    let mut guard = pending().lock().ok()?;
+    Some(guard.take())
+}
+
 #[derive(Debug, Clone)]
 struct PendingAuth {
     state: String,
@@ -364,7 +372,6 @@ h1{{margin:0 0 12px;font-size:20px;color:{color}}}p{{margin:0;color:#a0a0ad;line
 }
 
 /// `GET /api/youtube/auth/callback` — تبديل الرمز وحفظه.
-#[axum::debug_handler]
 pub async fn callback_handler(
     State(state): State<AppState>,
     Query(query): Query<CallbackQuery>,
@@ -376,16 +383,10 @@ pub async fn callback_handler(
         return callback_page(false, "العودة من Google بلا رمز تفويض").await;
     };
 
-    // القفل يُحرَّر قبل أي `.await`، وإلا صار مستقبل المعالج غير `Send`.
-    let pending_auth = {
-        let mut guard = match pending().lock() {
-            Ok(guard) => guard,
-            Err(_) => return callback_page(false, "حالة الربط تالفة").await,
-        };
-        guard.take()
-    };
-    let Some(pending_auth) = pending_auth else {
-        return callback_page(false, "ابدأ الربط من التطبيق أولاً").await;
+    let pending_auth = match take_pending() {
+        Some(Some(auth)) => auth,
+        Some(None) => return callback_page(false, "ابدأ الربط من التطبيق أولاً").await,
+        None => return callback_page(false, "حالة الربط تالفة").await,
     };
     if pending_auth.state != returned_state {
         return callback_page(false, "حالة الربط غير مطابقة").await;
