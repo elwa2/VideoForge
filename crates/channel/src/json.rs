@@ -1,15 +1,38 @@
-//! استخراج كائن JSON من رد نموذج قد يحيط به شرح أو علامات ```.
+//! استخراج JSON من رد نموذج قد يحيط به شرح أو علامات ```.
 
-/// إرجاع أول كائن JSON في النص (من أول `{` إلى آخر `}`).
+/// إرجاع أول قيمة JSON في النص، كائناً كان (`{...}`) أو مصفوفة (`[...]`).
 ///
+/// يطابق الأقواس بعمق ويتجاهل ما بداخل النصوص، فلا تُقصّ مصفوفة تحوي كائنات.
 /// لا يتحقق من صحة JSON؛ التحقق يحدث عند فك التسلسل.
 pub fn extract_json(raw: &str) -> Option<&str> {
-    let start = raw.find('{')?;
-    let end = raw.rfind('}')?;
-    if end <= start {
-        return None;
+    let start = raw.find(['{', '['])?;
+    let mut depth = 0usize;
+    let mut in_string = false;
+    let mut escaped = false;
+    for (offset, byte) in raw.as_bytes()[start..].iter().copied().enumerate() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+            }
+            continue;
+        }
+        match byte {
+            b'"' => in_string = true,
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(&raw[start..=start + offset]);
+                }
+            }
+            _ => {}
+        }
     }
-    Some(&raw[start..=end])
+    None
 }
 
 /// تنظيف نص: تقليم، وحذف الأسطر الفارغة.
@@ -49,6 +72,12 @@ mod tests {
     #[test]
     fn extracts_nested_object() {
         assert_eq!(extract_json("{\"a\":{\"b\":2}}"), Some("{\"a\":{\"b\":2}}"));
+    }
+
+    #[test]
+    fn extracts_bare_arrays() {
+        let raw = "النتيجة:\n[{\"a\":1},{\"b\":2}]\nانتهى";
+        assert_eq!(extract_json(raw), Some("[{\"a\":1},{\"b\":2}]"));
     }
 
     #[test]
