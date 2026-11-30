@@ -94,3 +94,11 @@ jobs:
           name: videoforge-windows-gnu
           path: artifacts/**
           if-no-files-found: error
+
+      # مؤقت: نولّد Cargo.lock على الـ runner وننزّله لنثبّت الاعتماديات في المستودع.
+      - name: Upload Cargo.lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          if-no-files-found: error
