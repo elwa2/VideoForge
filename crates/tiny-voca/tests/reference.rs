@@ -12,8 +12,8 @@
 
 use std::path::{Path, PathBuf};
 
-use tiny_voca::dsp::{self, hann_periodic, Fft};
-use tiny_voca::model::{source_filter, Model, TokenSequence};
+use tiny_voca::dsp::{self, Fft, hann_periodic};
+use tiny_voca::model::{Model, TokenSequence, source_filter};
 use tiny_voca::weights::manifest as cfg;
 
 const CASE_NAMES: [&str; 5] = ["hello", "question", "pangram", "fast_high", "wide_pitch"];
@@ -325,7 +325,11 @@ fn metrics(expected: &[f32], actual: &[f32]) -> (f64, f64) {
             scale = magnitude;
         }
     }
-    let relative = if scale > 0.0 { max_abs / scale } else { max_abs };
+    let relative = if scale > 0.0 {
+        max_abs / scale
+    } else {
+        max_abs
+    };
     (max_abs, relative)
 }
 
@@ -448,12 +452,7 @@ fn every_level_matches_the_reference() {
             1e-4,
         );
         let (causal, anticausal) = source_filter::harmonic_cepstra(&harmonic_head, stages.rows);
-        report.floats(
-            "l11_causal",
-            &case.floats("l11_causal"),
-            &causal,
-            1e-4,
-        );
+        report.floats("l11_causal", &case.floats("l11_causal"), &causal, 1e-4);
         report.floats("l11_anti", &case.floats("l11_anti"), &anticausal, 1e-4);
         let harmonic = source_filter::harmonic_response(&stages.acoustic, stages.rows);
         report.floats(
@@ -487,7 +486,11 @@ fn every_level_matches_the_reference() {
         report.floats(
             "l11_noise_response_re",
             &case.floats("l11_noise_response_re"),
-            &noise_filter.re.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
+            &noise_filter
+                .re
+                .iter()
+                .map(|v| *v as f32)
+                .collect::<Vec<f32>>(),
             1e-4,
         );
 
@@ -509,7 +512,11 @@ fn every_level_matches_the_reference() {
                 harmonic_stft.frames,
                 harmonic_stft.bins,
             ),
-            &harmonic_stft.re.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
+            &harmonic_stft
+                .re
+                .iter()
+                .map(|v| *v as f32)
+                .collect::<Vec<f32>>(),
             1e-5,
         );
         report.floats(
@@ -519,7 +526,11 @@ fn every_level_matches_the_reference() {
                 harmonic_stft.frames,
                 harmonic_stft.bins,
             ),
-            &harmonic_stft.im.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
+            &harmonic_stft
+                .im
+                .iter()
+                .map(|v| *v as f32)
+                .collect::<Vec<f32>>(),
             1e-5,
         );
 

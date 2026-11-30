@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use tiny_voca::{synthesize, Options, TokenSequence};
+use tiny_voca::{Options, TokenSequence, synthesize};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut arguments = std::env::args().skip(1);
@@ -163,13 +163,23 @@ fn gemm_micro(rows: usize) {
         ops::linear_scalar(&x, rows, width, weight.data, bias.data, wide, &mut out);
         std::hint::black_box(&out);
     });
-    println!("  {:<22} {:8.4} ms  ({:.1} GMAC/s)", "linear scalar", seconds * 1e3, macs as f64 / seconds / 1e9);
+    println!(
+        "  {:<22} {:8.4} ms  ({:.1} GMAC/s)",
+        "linear scalar",
+        seconds * 1e3,
+        macs as f64 / seconds / 1e9
+    );
 
     let seconds = median_of(|| {
         ops::linear(&x, rows, width, weight.data, bias.data, wide, &mut out);
         std::hint::black_box(&out);
     });
-    println!("  {:<22} {:8.4} ms  ({:.1} GMAC/s)", "linear dispatch", seconds * 1e3, macs as f64 / seconds / 1e9);
+    println!(
+        "  {:<22} {:8.4} ms  ({:.1} GMAC/s)",
+        "linear dispatch",
+        seconds * 1e3,
+        macs as f64 / seconds / 1e9
+    );
 
     let seconds = median_of(|| {
         ops::gelu_in_place(&mut values);
@@ -183,7 +193,14 @@ fn gemm_micro(rows: usize) {
     );
 
     let seconds = median_of(|| {
-        ops::layer_norm(&x, rows, width, norm_weight.data, norm_bias.data, &mut narrow);
+        ops::layer_norm(
+            &x,
+            rows,
+            width,
+            norm_weight.data,
+            norm_bias.data,
+            &mut narrow,
+        );
         std::hint::black_box(&narrow);
     });
     println!("  {:<22} {:8.4} ms", "layer_norm", seconds * 1e3);
@@ -229,8 +246,8 @@ fn gemm_micro(rows: usize) {
 /// Median wall clock per stage, over five runs. Each row calls only that stage,
 /// so the numbers do not add up to the total (the inputs are recomputed).
 fn stage_timings(tokens: &TokenSequence, options: &Options, noise: &[f32], frames: usize) {
-    use tiny_voca::dsp::{self, hann_periodic, Fft};
-    use tiny_voca::model::{source_filter, Model};
+    use tiny_voca::dsp::{self, Fft, hann_periodic};
+    use tiny_voca::model::{Model, source_filter};
     use tiny_voca::weights::manifest as cfg;
 
     let model = Model::new();
@@ -335,7 +352,10 @@ fn stage_timings(tokens: &TokenSequence, options: &Options, noise: &[f32], frame
     println!("stage timings (median of 5):");
     let total: f64 = rows.iter().map(|(_, seconds)| *seconds).sum();
     for (label, seconds) in &rows {
-        println!("  {label:<26} {seconds:8.4} s   {:5.1}%", 100.0 * seconds / total);
+        println!(
+            "  {label:<26} {seconds:8.4} s   {:5.1}%",
+            100.0 * seconds / total
+        );
     }
     println!("  {:<26} {:8.4} s", "sum", total);
     println!("  frames {frames}");

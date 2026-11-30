@@ -53,7 +53,10 @@ fn a_measure_sign_is_by() {
 #[test]
 fn a_mail_address_needs_a_dot_somewhere() {
     assert_eq!(words("user@example.com"), "user at example dot com");
-    assert_eq!(words("v1.2 user@localhost"), "v* one point two user at localhost");
+    assert_eq!(
+        words("v1.2 user@localhost"),
+        "v* one point two user at localhost"
+    );
     assert_eq!(words("a.b@host"), "a [.] b* at host");
 }
 
@@ -146,7 +149,10 @@ fn a_text_is_cut_into_sentences_the_way_the_reference_cuts_it() {
         split("Prof. Adams came. Then left."),
         ["Prof. Adams came.", "Then left."]
     );
-    assert_eq!(split("It cost 3. 50 more came."), ["It cost 3.", "50 more came."]);
+    assert_eq!(
+        split("It cost 3. 50 more came."),
+        ["It cost 3.", "50 more came."]
+    );
     assert_eq!(
         split("He said \"Go.\" Then left."),
         ["He said \"Go.\"", "Then left."]

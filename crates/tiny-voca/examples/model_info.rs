@@ -17,7 +17,10 @@ fn main() {
     for value in samples {
         checksum = checksum.wrapping_add(u64::from(value.to_bits()));
     }
-    println!("loaded samples: {} (checksum {checksum:016x})", samples.len());
+    println!(
+        "loaded samples: {} (checksum {checksum:016x})",
+        samples.len()
+    );
     println!(
         "blob: {} bytes ({:.2} MiB)",
         manifest::BLOB_LEN,

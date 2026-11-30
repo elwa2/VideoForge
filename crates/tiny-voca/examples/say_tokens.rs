@@ -9,7 +9,7 @@
 
 use std::path::PathBuf;
 
-use tiny_voca::{synthesize, Options, TokenSequence};
+use tiny_voca::{Options, TokenSequence, synthesize};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut arguments = std::env::args().skip(1);
@@ -17,7 +17,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("usage: say_tokens <case directory> [output.wav]");
         return Ok(());
     };
-    let output = PathBuf::from(arguments.next().unwrap_or_else(|| "tmp/say.wav".to_string()));
+    let output = PathBuf::from(
+        arguments
+            .next()
+            .unwrap_or_else(|| "tmp/say.wav".to_string()),
+    );
 
     let text = std::fs::read_to_string(case_directory.join("case.txt"))?;
     let mut speaker = 0usize;
@@ -60,9 +64,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     tiny_voca::wav::write_pcm16(&output, 24_000, &samples)?;
 
-    let rms = (samples.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>()
-        / samples.len() as f64)
-        .sqrt();
+    let rms =
+        (samples.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / samples.len() as f64).sqrt();
     println!(
         "{}: {} frames, {} samples, {:.2} s, peak {:.4}, rms {:.4}",
         output.display(),

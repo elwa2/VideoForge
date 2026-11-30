@@ -8,14 +8,18 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use tiny_voca::{synthesize_passage, Options, PEAK};
+use tiny_voca::{Options, PEAK, synthesize_passage};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut arguments = std::env::args().skip(1);
     let text = arguments
         .next()
         .unwrap_or_else(|| "Hello, world!".to_string());
-    let output = PathBuf::from(arguments.next().unwrap_or_else(|| "tmp/say.wav".to_string()));
+    let output = PathBuf::from(
+        arguments
+            .next()
+            .unwrap_or_else(|| "tmp/say.wav".to_string()),
+    );
 
     let tokens_at = Instant::now();
     let tokens = tiny_voca::phonemize(&text)?;

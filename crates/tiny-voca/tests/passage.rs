@@ -1,7 +1,7 @@
 //! Text of any length, the teaching of pronunciations, and the build
 //! fingerprint: the parts of the front end a host drives.
 
-use tiny_voca::{synthesize_passage, synthesize_text, text, Error, Options, PEAK};
+use tiny_voca::{Error, Options, PEAK, synthesize_passage, synthesize_text, text};
 
 fn long_text() -> String {
     "The quick brown fox jumps over the lazy dog. ".repeat(20)
