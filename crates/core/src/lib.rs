@@ -13,7 +13,7 @@ pub use stage::{Stage, StageMode, StageStatus};
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// أخطاء المحرّك برسائل عربية جاهزة للعرض في الواجهة.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, PartialEq, thiserror::Error)]
 pub enum Error {
     /// مرحلة غير معروفة (مثلاً من صف قديم في قاعدة البيانات).
     #[error("مرحلة غير معروفة: {0}")]
