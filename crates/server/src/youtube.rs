@@ -364,6 +364,7 @@ h1{{margin:0 0 12px;font-size:20px;color:{color}}}p{{margin:0;color:#a0a0ad;line
 }
 
 /// `GET /api/youtube/auth/callback` — تبديل الرمز وحفظه.
+#[axum::debug_handler]
 pub async fn callback_handler(
     State(state): State<AppState>,
     Query(query): Query<CallbackQuery>,
