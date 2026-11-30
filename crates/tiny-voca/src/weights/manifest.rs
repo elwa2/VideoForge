@@ -1,0 +1,1153 @@
+// @generated from the tiny-voca inference checkpoint.
+// Do not edit: regenerate instead. Offsets are into `weights.bin`, which is a
+// flat little-endian f32 blob with the tensors stored in name order.
+
+/// One tensor inside the embedded blob.
+pub struct TensorSpec {
+    pub name: &'static str,
+    /// Offset in samples (`f32` values), not bytes.
+    pub offset: usize,
+    pub shape: &'static [usize],
+    /// FNV-1a 64 of the tensor's bytes, little-endian f32.
+    pub fnv1a64: u64,
+}
+
+pub const CHECKPOINT_FORMAT: u32 = 4;
+pub const BLOB_LEN: usize = 18149164;
+pub const TENSOR_COUNT: usize = 184;
+pub const PARAM_COUNT: usize = 4537291;
+
+pub const SPEAKERS: [&str; 2] = ["F2", "M2"];
+
+// Architecture constants, copied from the checkpoint's `config`.
+pub const SAMPLE_RATE: usize = 24000;
+pub const HOP: usize = 256;
+pub const VOCAB_SIZE: usize = 76;
+pub const CHANNELS: usize = 192;
+pub const HEADS: usize = 4;
+pub const FEEDFORWARD: usize = 640;
+pub const KERNEL: usize = 7;
+pub const ENCODER_LAYERS: usize = 4;
+pub const PROSODY_LAYERS: usize = 2;
+pub const ACOUSTIC_LAYERS: usize = 5;
+pub const PREDICTOR_CHANNELS: usize = 128;
+pub const SYNTH_FFT: usize = 512;
+pub const SYNTH_HOP: usize = 128;
+pub const NOISE_FFT: usize = 256;
+pub const NOISE_HOP: usize = 64;
+pub const CEP_CAUSAL: usize = 80;
+pub const CEP_ANTI: usize = 16;
+pub const NOISE_CEP: usize = 32;
+pub const MAX_TOKENS: usize = 512;
+pub const MAX_FRAMES: usize = 3000;
+pub const PITCH_REFERENCE_HZ: f64 = 200.0;
+pub const F0_MIN: f64 = 50.0;
+pub const F0_MAX: f64 = 600.0;
+pub const HARMONIC_LIMIT: f64 = 0.47;
+
+pub const TENSORS: &[TensorSpec] = &[
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.attention.out.bias",
+        offset: 0usize,
+        shape: &[192usize],
+        fnv1a64: 0x0223517ceab6a94a,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.attention.out.weight",
+        offset: 192usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0xc77991b9b4d3d1e5,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.attention.qkv.bias",
+        offset: 37056usize,
+        shape: &[576usize],
+        fnv1a64: 0xbfc3e4d246531d7f,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.attention.qkv.weight",
+        offset: 37632usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0xc57e1bf234d7f5e5,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.depthwise.bias",
+        offset: 148224usize,
+        shape: &[192usize],
+        fnv1a64: 0xecf64e4ceb6b8cda,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.depthwise.weight",
+        offset: 148416usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0xb5305f6fd6637bbe,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.expand.bias",
+        offset: 149760usize,
+        shape: &[640usize],
+        fnv1a64: 0x2c79678f42d86b3f,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.expand.weight",
+        offset: 150400usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x93f150412eedc41b,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.norm1.bias",
+        offset: 273280usize,
+        shape: &[192usize],
+        fnv1a64: 0x9e6f3dcd935ad4f1,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.norm1.weight",
+        offset: 273472usize,
+        shape: &[192usize],
+        fnv1a64: 0x81995e80657ed7b8,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.norm2.bias",
+        offset: 273664usize,
+        shape: &[192usize],
+        fnv1a64: 0x23f064b471bd208c,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.norm2.weight",
+        offset: 273856usize,
+        shape: &[192usize],
+        fnv1a64: 0x2f1be2cd7bee4742,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.project.bias",
+        offset: 274048usize,
+        shape: &[192usize],
+        fnv1a64: 0x7a7e2cc914caa682,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.0.project.weight",
+        offset: 274240usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0xf4144bf18c11c6ae,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.attention.out.bias",
+        offset: 397120usize,
+        shape: &[192usize],
+        fnv1a64: 0xdb339cc7070abbcb,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.attention.out.weight",
+        offset: 397312usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x82315a9521ec1d6a,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.attention.qkv.bias",
+        offset: 434176usize,
+        shape: &[576usize],
+        fnv1a64: 0x284ad5821287236c,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.attention.qkv.weight",
+        offset: 434752usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0xc9d3ffe0aa7e0c8b,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.depthwise.bias",
+        offset: 545344usize,
+        shape: &[192usize],
+        fnv1a64: 0xea942529973c633a,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.depthwise.weight",
+        offset: 545536usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0x27e1dba4aea341f5,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.expand.bias",
+        offset: 546880usize,
+        shape: &[640usize],
+        fnv1a64: 0x78a770f97f511c20,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.expand.weight",
+        offset: 547520usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x8d9bc1c99670c351,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.norm1.bias",
+        offset: 670400usize,
+        shape: &[192usize],
+        fnv1a64: 0x0512fc389c31caa9,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.norm1.weight",
+        offset: 670592usize,
+        shape: &[192usize],
+        fnv1a64: 0x750aa48627cf18ac,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.norm2.bias",
+        offset: 670784usize,
+        shape: &[192usize],
+        fnv1a64: 0x71f043803fd947e2,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.norm2.weight",
+        offset: 670976usize,
+        shape: &[192usize],
+        fnv1a64: 0x39f47d31a05cb20a,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.project.bias",
+        offset: 671168usize,
+        shape: &[192usize],
+        fnv1a64: 0xcc964543b3b653c4,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.1.project.weight",
+        offset: 671360usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0x7c5d6900c6ef1950,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.attention.out.bias",
+        offset: 794240usize,
+        shape: &[192usize],
+        fnv1a64: 0x03ec500ca9957be9,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.attention.out.weight",
+        offset: 794432usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x0d16e7c34b246813,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.attention.qkv.bias",
+        offset: 831296usize,
+        shape: &[576usize],
+        fnv1a64: 0xb93be885537cb6ed,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.attention.qkv.weight",
+        offset: 831872usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0xdf1f18ddf6e7762e,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.depthwise.bias",
+        offset: 942464usize,
+        shape: &[192usize],
+        fnv1a64: 0x263688774eedb8f7,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.depthwise.weight",
+        offset: 942656usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0xac0da7b8c676b31a,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.expand.bias",
+        offset: 944000usize,
+        shape: &[640usize],
+        fnv1a64: 0xbdca7e1a894206e6,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.expand.weight",
+        offset: 944640usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x927c1aceb37929f1,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.norm1.bias",
+        offset: 1067520usize,
+        shape: &[192usize],
+        fnv1a64: 0x05e998fe38eb8536,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.norm1.weight",
+        offset: 1067712usize,
+        shape: &[192usize],
+        fnv1a64: 0x54b15083ec8267f7,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.norm2.bias",
+        offset: 1067904usize,
+        shape: &[192usize],
+        fnv1a64: 0x88c26e53ddec33de,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.norm2.weight",
+        offset: 1068096usize,
+        shape: &[192usize],
+        fnv1a64: 0x9e8019ddd349d2ec,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.project.bias",
+        offset: 1068288usize,
+        shape: &[192usize],
+        fnv1a64: 0x4e05c3f87469dacd,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.2.project.weight",
+        offset: 1068480usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0x1e92a31a62727977,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.attention.out.bias",
+        offset: 1191360usize,
+        shape: &[192usize],
+        fnv1a64: 0xa92c8d9a23858286,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.attention.out.weight",
+        offset: 1191552usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x9d76473897b82960,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.attention.qkv.bias",
+        offset: 1228416usize,
+        shape: &[576usize],
+        fnv1a64: 0x41768fce48e7ecda,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.attention.qkv.weight",
+        offset: 1228992usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0xad9ad024a3d9f2d2,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.depthwise.bias",
+        offset: 1339584usize,
+        shape: &[192usize],
+        fnv1a64: 0x7d28475d428a1568,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.depthwise.weight",
+        offset: 1339776usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0xa8f5e0c1bd5ee3d6,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.expand.bias",
+        offset: 1341120usize,
+        shape: &[640usize],
+        fnv1a64: 0xe7af6bd8ea51fae6,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.expand.weight",
+        offset: 1341760usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0xd57670aef7d628bc,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.norm1.bias",
+        offset: 1464640usize,
+        shape: &[192usize],
+        fnv1a64: 0x3ae3a4b1b437e530,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.norm1.weight",
+        offset: 1464832usize,
+        shape: &[192usize],
+        fnv1a64: 0x7c7716b8c281df4e,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.norm2.bias",
+        offset: 1465024usize,
+        shape: &[192usize],
+        fnv1a64: 0x9175fcf79778e90d,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.norm2.weight",
+        offset: 1465216usize,
+        shape: &[192usize],
+        fnv1a64: 0x91eaa3e19a09fe68,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.project.bias",
+        offset: 1465408usize,
+        shape: &[192usize],
+        fnv1a64: 0x72d66bbcbbd53f30,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.3.project.weight",
+        offset: 1465600usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0x1438638e2b93d54f,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.attention.out.bias",
+        offset: 1588480usize,
+        shape: &[192usize],
+        fnv1a64: 0x864e65d83fd2a717,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.attention.out.weight",
+        offset: 1588672usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0xb67fa4e8e19cd5b9,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.attention.qkv.bias",
+        offset: 1625536usize,
+        shape: &[576usize],
+        fnv1a64: 0x295c2a09e029906a,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.attention.qkv.weight",
+        offset: 1626112usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0x3ab7b2f19eae2583,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.depthwise.bias",
+        offset: 1736704usize,
+        shape: &[192usize],
+        fnv1a64: 0x5aadced4bad32de3,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.depthwise.weight",
+        offset: 1736896usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0x88fe58a22d51a3b5,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.expand.bias",
+        offset: 1738240usize,
+        shape: &[640usize],
+        fnv1a64: 0xd095f70c7a5d9f2b,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.expand.weight",
+        offset: 1738880usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x83d4a363512d9b70,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.norm1.bias",
+        offset: 1861760usize,
+        shape: &[192usize],
+        fnv1a64: 0xdeb22b8c65afff52,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.norm1.weight",
+        offset: 1861952usize,
+        shape: &[192usize],
+        fnv1a64: 0x32641e3efe7cab28,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.norm2.bias",
+        offset: 1862144usize,
+        shape: &[192usize],
+        fnv1a64: 0xa8c8bdc46801116b,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.norm2.weight",
+        offset: 1862336usize,
+        shape: &[192usize],
+        fnv1a64: 0xfe5d7f69505dd8f2,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.project.bias",
+        offset: 1862528usize,
+        shape: &[192usize],
+        fnv1a64: 0x1e8f2ccee42e8a75,
+    },
+    TensorSpec {
+        name: "acoustic_stack.blocks.4.project.weight",
+        offset: 1862720usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0xc0eb3136d3fb385d,
+    },
+    TensorSpec {
+        name: "acoustic_stack.norm.bias",
+        offset: 1985600usize,
+        shape: &[192usize],
+        fnv1a64: 0x93f22b280ba99c20,
+    },
+    TensorSpec {
+        name: "acoustic_stack.norm.weight",
+        offset: 1985792usize,
+        shape: &[192usize],
+        fnv1a64: 0xc6b3b888f08e379e,
+    },
+    TensorSpec {
+        name: "duration.conv1.bias",
+        offset: 1985984usize,
+        shape: &[128usize],
+        fnv1a64: 0xa3269075d1440743,
+    },
+    TensorSpec {
+        name: "duration.conv1.weight",
+        offset: 1986112usize,
+        shape: &[128usize, 192usize, 3usize],
+        fnv1a64: 0x76b83ffabb9f8159,
+    },
+    TensorSpec {
+        name: "duration.conv2.bias",
+        offset: 2059840usize,
+        shape: &[128usize],
+        fnv1a64: 0xaa62d238a6c35af1,
+    },
+    TensorSpec {
+        name: "duration.conv2.weight",
+        offset: 2059968usize,
+        shape: &[128usize, 128usize, 3usize],
+        fnv1a64: 0x0bc429504985d1c0,
+    },
+    TensorSpec {
+        name: "duration.norm1.bias",
+        offset: 2109120usize,
+        shape: &[128usize],
+        fnv1a64: 0x689524e99e849d04,
+    },
+    TensorSpec {
+        name: "duration.norm1.weight",
+        offset: 2109248usize,
+        shape: &[128usize],
+        fnv1a64: 0x1e7e892e1b6cb11f,
+    },
+    TensorSpec {
+        name: "duration.norm2.bias",
+        offset: 2109376usize,
+        shape: &[128usize],
+        fnv1a64: 0xda1f63c0bd0ff421,
+    },
+    TensorSpec {
+        name: "duration.norm2.weight",
+        offset: 2109504usize,
+        shape: &[128usize],
+        fnv1a64: 0x6dd23a734fc5f8e9,
+    },
+    TensorSpec {
+        name: "duration.out.bias",
+        offset: 2109632usize,
+        shape: &[2usize],
+        fnv1a64: 0x3b50ffc1e58d4329,
+    },
+    TensorSpec {
+        name: "duration.out.weight",
+        offset: 2109634usize,
+        shape: &[2usize, 128usize],
+        fnv1a64: 0x5a1b05b756e0a4e7,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.attention.out.bias",
+        offset: 2109890usize,
+        shape: &[192usize],
+        fnv1a64: 0x090458220546abfb,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.attention.out.weight",
+        offset: 2110082usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0xe5dda38b58dd0c88,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.attention.qkv.bias",
+        offset: 2146946usize,
+        shape: &[576usize],
+        fnv1a64: 0x66c411b689081490,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.attention.qkv.weight",
+        offset: 2147522usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0x1c2e1351cdf5c0d9,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.depthwise.bias",
+        offset: 2258114usize,
+        shape: &[192usize],
+        fnv1a64: 0x738831f61da4f93d,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.depthwise.weight",
+        offset: 2258306usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0x53b609f3e2ad8403,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.expand.bias",
+        offset: 2259650usize,
+        shape: &[640usize],
+        fnv1a64: 0x80679ffe282d493c,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.expand.weight",
+        offset: 2260290usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x6b8e5037b54be907,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.norm1.bias",
+        offset: 2383170usize,
+        shape: &[192usize],
+        fnv1a64: 0x4cb6bb3a45e388fc,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.norm1.weight",
+        offset: 2383362usize,
+        shape: &[192usize],
+        fnv1a64: 0x42b18eb80b790712,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.norm2.bias",
+        offset: 2383554usize,
+        shape: &[192usize],
+        fnv1a64: 0x4c940476e66e12d8,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.norm2.weight",
+        offset: 2383746usize,
+        shape: &[192usize],
+        fnv1a64: 0xeba010b6468de0f0,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.project.bias",
+        offset: 2383938usize,
+        shape: &[192usize],
+        fnv1a64: 0xaf8c8f6feeed7c58,
+    },
+    TensorSpec {
+        name: "encoder.blocks.0.project.weight",
+        offset: 2384130usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0x6f7ce201037c6c56,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.attention.out.bias",
+        offset: 2507010usize,
+        shape: &[192usize],
+        fnv1a64: 0xe605a027498fdd65,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.attention.out.weight",
+        offset: 2507202usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x940638a0d7cce867,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.attention.qkv.bias",
+        offset: 2544066usize,
+        shape: &[576usize],
+        fnv1a64: 0xa00008b8b04fb28c,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.attention.qkv.weight",
+        offset: 2544642usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0x7d4a66f140efceb3,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.depthwise.bias",
+        offset: 2655234usize,
+        shape: &[192usize],
+        fnv1a64: 0x57945dfd6367b5a8,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.depthwise.weight",
+        offset: 2655426usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0x7758b5baa91cd1d2,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.expand.bias",
+        offset: 2656770usize,
+        shape: &[640usize],
+        fnv1a64: 0x4b9db6a1007f19b5,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.expand.weight",
+        offset: 2657410usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0xa83600dee0e7b5cb,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.norm1.bias",
+        offset: 2780290usize,
+        shape: &[192usize],
+        fnv1a64: 0xc99d847c0dd1402a,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.norm1.weight",
+        offset: 2780482usize,
+        shape: &[192usize],
+        fnv1a64: 0x1e44171921904d84,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.norm2.bias",
+        offset: 2780674usize,
+        shape: &[192usize],
+        fnv1a64: 0x22ed95413d1e9f30,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.norm2.weight",
+        offset: 2780866usize,
+        shape: &[192usize],
+        fnv1a64: 0x7e9a91eca7222417,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.project.bias",
+        offset: 2781058usize,
+        shape: &[192usize],
+        fnv1a64: 0x21cec0eb5870937a,
+    },
+    TensorSpec {
+        name: "encoder.blocks.1.project.weight",
+        offset: 2781250usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0xf7d562e88be16c84,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.attention.out.bias",
+        offset: 2904130usize,
+        shape: &[192usize],
+        fnv1a64: 0x7eba02da1bb2fc80,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.attention.out.weight",
+        offset: 2904322usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x86b0c958387719de,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.attention.qkv.bias",
+        offset: 2941186usize,
+        shape: &[576usize],
+        fnv1a64: 0x2571f2854d9cdaa5,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.attention.qkv.weight",
+        offset: 2941762usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0x593f0cf3201f212b,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.depthwise.bias",
+        offset: 3052354usize,
+        shape: &[192usize],
+        fnv1a64: 0xb32ed5e1b87534de,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.depthwise.weight",
+        offset: 3052546usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0xfb1063ae2debcb1a,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.expand.bias",
+        offset: 3053890usize,
+        shape: &[640usize],
+        fnv1a64: 0x04e8f04816eaa477,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.expand.weight",
+        offset: 3054530usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x6397d219a578232d,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.norm1.bias",
+        offset: 3177410usize,
+        shape: &[192usize],
+        fnv1a64: 0x97e7b73cf76cb4a4,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.norm1.weight",
+        offset: 3177602usize,
+        shape: &[192usize],
+        fnv1a64: 0xa651bc84c03fe667,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.norm2.bias",
+        offset: 3177794usize,
+        shape: &[192usize],
+        fnv1a64: 0x8201d4162960adfa,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.norm2.weight",
+        offset: 3177986usize,
+        shape: &[192usize],
+        fnv1a64: 0x4df2cb367cb07ec9,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.project.bias",
+        offset: 3178178usize,
+        shape: &[192usize],
+        fnv1a64: 0x62b2e8bf3c5ce639,
+    },
+    TensorSpec {
+        name: "encoder.blocks.2.project.weight",
+        offset: 3178370usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0xe28ee29c2c2c406b,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.attention.out.bias",
+        offset: 3301250usize,
+        shape: &[192usize],
+        fnv1a64: 0x9a4d040c22f2f693,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.attention.out.weight",
+        offset: 3301442usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0xad4e4a8d70e3ddf1,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.attention.qkv.bias",
+        offset: 3338306usize,
+        shape: &[576usize],
+        fnv1a64: 0xf933238619406b8c,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.attention.qkv.weight",
+        offset: 3338882usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0xafedd8d2d109db1b,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.depthwise.bias",
+        offset: 3449474usize,
+        shape: &[192usize],
+        fnv1a64: 0x26ad9da0981fe067,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.depthwise.weight",
+        offset: 3449666usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0x07f1c7feb98203af,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.expand.bias",
+        offset: 3451010usize,
+        shape: &[640usize],
+        fnv1a64: 0x1e19af1f424bac34,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.expand.weight",
+        offset: 3451650usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x549252a1a6d36738,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.norm1.bias",
+        offset: 3574530usize,
+        shape: &[192usize],
+        fnv1a64: 0x20cd69e4df38642d,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.norm1.weight",
+        offset: 3574722usize,
+        shape: &[192usize],
+        fnv1a64: 0x49cadc2e6a2548e2,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.norm2.bias",
+        offset: 3574914usize,
+        shape: &[192usize],
+        fnv1a64: 0x6b12efb4b5c7ee64,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.norm2.weight",
+        offset: 3575106usize,
+        shape: &[192usize],
+        fnv1a64: 0x374c2165ee127736,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.project.bias",
+        offset: 3575298usize,
+        shape: &[192usize],
+        fnv1a64: 0x83f5561f197bebb6,
+    },
+    TensorSpec {
+        name: "encoder.blocks.3.project.weight",
+        offset: 3575490usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0x8a0e5d7451d92170,
+    },
+    TensorSpec {
+        name: "encoder.norm.bias",
+        offset: 3698370usize,
+        shape: &[192usize],
+        fnv1a64: 0x0d5271dd367b3df0,
+    },
+    TensorSpec {
+        name: "encoder.norm.weight",
+        offset: 3698562usize,
+        shape: &[192usize],
+        fnv1a64: 0xf42a027b2459cbe2,
+    },
+    TensorSpec {
+        name: "frame_position.bias",
+        offset: 3698754usize,
+        shape: &[192usize],
+        fnv1a64: 0xa1fae47783d77619,
+    },
+    TensorSpec {
+        name: "frame_position.weight",
+        offset: 3698946usize,
+        shape: &[192usize, 3usize],
+        fnv1a64: 0x36ffb49a13e3c956,
+    },
+    TensorSpec {
+        name: "frame_voices.weight",
+        offset: 3699522usize,
+        shape: &[2usize, 192usize],
+        fnv1a64: 0xa0af15e1a20a1bb7,
+    },
+    TensorSpec {
+        name: "prosody_head.bias",
+        offset: 3699906usize,
+        shape: &[3usize],
+        fnv1a64: 0x59ac6f0f5dee09ea,
+    },
+    TensorSpec {
+        name: "prosody_head.weight",
+        offset: 3699909usize,
+        shape: &[3usize, 192usize],
+        fnv1a64: 0xf7e98668da1ff180,
+    },
+    TensorSpec {
+        name: "prosody_projection.bias",
+        offset: 3700485usize,
+        shape: &[192usize],
+        fnv1a64: 0x5e99fcf0bec80859,
+    },
+    TensorSpec {
+        name: "prosody_projection.weight",
+        offset: 3700677usize,
+        shape: &[192usize, 3usize],
+        fnv1a64: 0x5a9a4ae968a28d0e,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.attention.out.bias",
+        offset: 3701253usize,
+        shape: &[192usize],
+        fnv1a64: 0x8a1c58f3da19601b,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.attention.out.weight",
+        offset: 3701445usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x6b8e330ecf528a5f,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.attention.qkv.bias",
+        offset: 3738309usize,
+        shape: &[576usize],
+        fnv1a64: 0x9d71dbfda9a39f7a,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.attention.qkv.weight",
+        offset: 3738885usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0xbe0b382d7c7228a6,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.depthwise.bias",
+        offset: 3849477usize,
+        shape: &[192usize],
+        fnv1a64: 0x7e6c1662d9854688,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.depthwise.weight",
+        offset: 3849669usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0xfb0dcea793049d34,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.expand.bias",
+        offset: 3851013usize,
+        shape: &[640usize],
+        fnv1a64: 0xa85f0cec039d2b05,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.expand.weight",
+        offset: 3851653usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x91276ab2fd490d8d,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.norm1.bias",
+        offset: 3974533usize,
+        shape: &[192usize],
+        fnv1a64: 0xa2081ae3d2b808f9,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.norm1.weight",
+        offset: 3974725usize,
+        shape: &[192usize],
+        fnv1a64: 0x53af24e4c9e75b97,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.norm2.bias",
+        offset: 3974917usize,
+        shape: &[192usize],
+        fnv1a64: 0x4a50ffe1d47e7cb8,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.norm2.weight",
+        offset: 3975109usize,
+        shape: &[192usize],
+        fnv1a64: 0xab2a93f446c9ea75,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.project.bias",
+        offset: 3975301usize,
+        shape: &[192usize],
+        fnv1a64: 0xb6bb509478be2b6b,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.0.project.weight",
+        offset: 3975493usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0xfabdb48e35035f72,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.attention.out.bias",
+        offset: 4098373usize,
+        shape: &[192usize],
+        fnv1a64: 0x9a55cd30e1404fce,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.attention.out.weight",
+        offset: 4098565usize,
+        shape: &[192usize, 192usize],
+        fnv1a64: 0x60cb4a1aa0881410,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.attention.qkv.bias",
+        offset: 4135429usize,
+        shape: &[576usize],
+        fnv1a64: 0x37960252a6a83769,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.attention.qkv.weight",
+        offset: 4136005usize,
+        shape: &[576usize, 192usize],
+        fnv1a64: 0x81b454fd707d2dc7,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.depthwise.bias",
+        offset: 4246597usize,
+        shape: &[192usize],
+        fnv1a64: 0x5804ce32a5a1edd0,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.depthwise.weight",
+        offset: 4246789usize,
+        shape: &[192usize, 1usize, 7usize],
+        fnv1a64: 0x2c6a1872a7ea2ffd,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.expand.bias",
+        offset: 4248133usize,
+        shape: &[640usize],
+        fnv1a64: 0x2d7ca716073ddf0f,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.expand.weight",
+        offset: 4248773usize,
+        shape: &[640usize, 192usize],
+        fnv1a64: 0x2c57fa6943f852c5,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.norm1.bias",
+        offset: 4371653usize,
+        shape: &[192usize],
+        fnv1a64: 0x97e23afae8c430a3,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.norm1.weight",
+        offset: 4371845usize,
+        shape: &[192usize],
+        fnv1a64: 0x9401a8dfb4bb203d,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.norm2.bias",
+        offset: 4372037usize,
+        shape: &[192usize],
+        fnv1a64: 0x7615fb2ed36a4841,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.norm2.weight",
+        offset: 4372229usize,
+        shape: &[192usize],
+        fnv1a64: 0x3ab4258936299f46,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.project.bias",
+        offset: 4372421usize,
+        shape: &[192usize],
+        fnv1a64: 0x378e769f854e4efd,
+    },
+    TensorSpec {
+        name: "prosody_stack.blocks.1.project.weight",
+        offset: 4372613usize,
+        shape: &[192usize, 640usize],
+        fnv1a64: 0x86b72baf2c8ad626,
+    },
+    TensorSpec {
+        name: "prosody_stack.norm.bias",
+        offset: 4495493usize,
+        shape: &[192usize],
+        fnv1a64: 0x5a4f47605ba0eac8,
+    },
+    TensorSpec {
+        name: "prosody_stack.norm.weight",
+        offset: 4495685usize,
+        shape: &[192usize],
+        fnv1a64: 0x133071d478c9a40b,
+    },
+    TensorSpec {
+        name: "stress.weight",
+        offset: 4495877usize,
+        shape: &[3usize, 192usize],
+        fnv1a64: 0x7f01e01cbc66ddf2,
+    },
+    TensorSpec {
+        name: "tokens.weight",
+        offset: 4496453usize,
+        shape: &[76usize, 192usize],
+        fnv1a64: 0x217b2a8e14c24579,
+    },
+    TensorSpec {
+        name: "vocoder.harmonic.bias",
+        offset: 4511045usize,
+        shape: &[98usize],
+        fnv1a64: 0xc627f7d9bc36700a,
+    },
+    TensorSpec {
+        name: "vocoder.harmonic.weight",
+        offset: 4511143usize,
+        shape: &[98usize, 192usize],
+        fnv1a64: 0xe70f9e2e6e801a9c,
+    },
+    TensorSpec {
+        name: "vocoder.noise.bias",
+        offset: 4529959usize,
+        shape: &[36usize],
+        fnv1a64: 0xf2620c450a3850e8,
+    },
+    TensorSpec {
+        name: "vocoder.noise.weight",
+        offset: 4529995usize,
+        shape: &[36usize, 192usize],
+        fnv1a64: 0x1430e63e9eddf329,
+    },
+    TensorSpec {
+        name: "voices.weight",
+        offset: 4536907usize,
+        shape: &[2usize, 192usize],
+        fnv1a64: 0x47d5d1047cd54840,
+    },
+];

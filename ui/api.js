@@ -94,6 +94,19 @@ export const api = {
 
   voice: () => request("/api/voice"),
   saveVoiceProfile: (payload) => request("/api/voice", { method: "PUT", body: payload }),
+  voicePresets: () => request("/api/voice/presets"),
+  createVoicePreset: (name, profile) =>
+    request("/api/voice/presets", { method: "POST", body: { name, profile } }),
+  updateVoicePreset: (id, name, profile) =>
+    request(`/api/voice/presets/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: { name, profile },
+    }),
+  applyVoicePreset: (id) =>
+    request(`/api/voice/presets/${encodeURIComponent(id)}/apply`, {
+      method: "POST",
+      body: {},
+    }),
   synthesizeVoice: () => request("/api/voice/synthesize", { method: "POST", body: {} }),
   uploadVoice: (payload) => request("/api/voice/upload", { method: "POST", body: payload }),
   rebuildTimings: (payload = {}) =>

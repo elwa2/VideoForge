@@ -13,6 +13,23 @@
         <span class="titlebar-name">VideoForge</span>
         <span class="chip">استوديو</span>
       </div>
+      <div class="titlebar-profiles" id="hp-bar">
+        <span class="titlebar-profiles-label">البروفايل</span>
+        <select class="profile-select" id="hp-select" aria-label="بروفايل الصوت"></select>
+        <span class="profile-chip" id="hp-summary" dir="ltr"></span>
+        <button class="profile-btn" id="hp-add" type="button" title="إضافة بروفايل من الإعدادات الحالية" aria-label="إضافة بروفايل">＋</button>
+        <button class="profile-btn" id="hp-edit" type="button" title="تعديل البروفايل الحالي" aria-label="تعديل البروفايل">✎</button>
+        <div class="profile-pop" id="hp-pop" hidden>
+          <p class="profile-pop-title" id="hp-pop-title">بروفايل جديد</p>
+          <input id="hp-name" type="text" maxlength="40" placeholder="اسم البروفايل" autocomplete="off" />
+          <p class="profile-pop-hint">يُحفظ باسم البروفايل مع إعدادات الصوت الحالية.</p>
+          <div class="profile-pop-actions">
+            <button class="btn btn-primary" id="hp-save" type="button">حفظ</button>
+            <button class="btn" id="hp-cancel" type="button">إلغاء</button>
+          </div>
+          <p class="profile-pop-note" id="hp-note"></p>
+        </div>
+      </div>
       <div class="titlebar-controls" id="win-controls" hidden>
         <button class="win-btn" id="win-min" type="button" title="تصغير" aria-label="تصغير">
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" /></svg>
@@ -572,6 +589,7 @@
                     <span>المحرّك</span>
                     <select id="v-engine">
                       <option value="provider">مزوّد OpenAI-compatible</option>
+                      <option value="tiny-voca">tiny-voca (إنجليزي، بدون شبكة)</option>
                       <option value="custom-file">ملف مرفوع</option>
                     </select>
                   </label>
@@ -588,6 +606,7 @@
                   <label class="field">
                     <span>الصوت</span>
                     <input id="v-voice" type="text" dir="ltr" placeholder="alloy" />
+                    <small>tiny-voca: <code>F2</code> (أنثى) أو <code>M2</code> (ذكر، افتراضي).</small>
                   </label>
                 </div>
                 <label class="field">
@@ -799,11 +818,24 @@
                       <option value="gemini-native">Gemini (native)</option>
                     </select>
                   </label>
-                  <label class="field">
-                    <span>مفتاح API</span>
-                    <input id="f-key" type="password" dir="ltr" placeholder="sk-…" />
-                    <small id="f-key-state">لا يوجد مفتاح محفوظ</small>
+                  <div class="field">
+                    <span>مفاتيح API (للتدوير عند نفاد الحصة)</span>
+                    <p class="stats-line" id="f-key-state">لا يوجد مفتاح محفوظ</p>
+                    <small>مفاتيح محفوظة: <strong id="f-key-count">0</strong>. أدخل مفاتيح جديدة (كل مفتاح في سطر) — تُضاف إلى القائمة.</small>
+                  </div>
+                </div>
+
+                <label class="field">
+                  <span>مفاتيح جديدة (للإضافة)</span>
+                  <textarea id="f-new-keys" rows="3" dir="ltr" placeholder="sk-…\nsk-…"></textarea>
+                  <small>ل استبدال جميع المفاتيح بدلاً من الإضافة فعّل «استبدال كامل».</small>
+                </label>
+                <div class="form-actions form-actions--start">
+                  <label class="field field-inline">
+                    <input id="f-replace-keys" type="checkbox" />
+                    <span>استبدال جميع المفاتيح</span>
                   </label>
+                  <button class="btn" id="f-clear-keys" type="button">حذف جميع المفاتيح</button>
                 </div>
 
                 <div class="form-actions">

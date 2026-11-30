@@ -1,0 +1,9 @@
+# The weights blob is little-endian f32 generated on a specific machine; a
+# line-ending conversion would change every byte and break the manifest hashes.
+*.bin -text -diff
+
+# The text tables are data, not prose: they are parsed verbatim, so a
+# line-ending conversion would change the bytes of every row and leave a "\r"
+# on the last field of each one.
+/src/text/data/*.tsv -text -diff
+/src/text/data/*.txt -text -diff

@@ -138,6 +138,8 @@ function applyState(next) {
   fillProfile(next.profile || {});
   renderAudio(next.audio);
   renderTimings(next.timings);
+  // الهيدر يعرض ملخص البروفايل النشط.
+  window.dispatchEvent(new CustomEvent("videoforge:voice-changed", { detail: next }));
 }
 
 async function loadProviders() {
@@ -164,7 +166,7 @@ function profilePayload() {
   return {
     engine: el.engine.value,
     voice: el.voice.value.trim(),
-    language: "ar",
+    language: state?.profile?.language || "ar",
     rate: Number.parseFloat(el.rate.value) || 1,
     provider_id: el.provider.value || null,
     model: el.model.value.trim(),
@@ -260,6 +262,7 @@ export function initVoice() {
     }
   });
   window.addEventListener("videoforge:providers", loadProviders);
+  window.addEventListener("videoforge:voice", (event) => applyState(event.detail));
 
   loadProviders().then(load);
 }

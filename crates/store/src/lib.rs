@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub mod secrets;
 
 /// إصدار مخطط قاعدة البيانات الحالي.
-pub const SCHEMA_VERSION: i64 = 7;
+pub const SCHEMA_VERSION: i64 = 8;
 
 /// المخطط الأول: جدول meta.
 const SCHEMA_V1: &str = "CREATE TABLE IF NOT EXISTS meta (
@@ -32,6 +32,15 @@ const SCHEMA_V5: &str = "ALTER TABLE video_draft ADD COLUMN audio TEXT;
 
 /// المخطط السادس: كود المشاهد المولَّد في مسودة الفيديو.
 const SCHEMA_V6: &str = "ALTER TABLE video_draft ADD COLUMN code TEXT;";
+
+/// المخطط الثامن: بروفايلات الصوت المحفوظة (قائمة منسدلة في الهيدر).
+const SCHEMA_V8: &str = "CREATE TABLE IF NOT EXISTS voice_presets (
+         id         INTEGER PRIMARY KEY AUTOINCREMENT,
+         name       TEXT NOT NULL,
+         json       TEXT NOT NULL,
+         created_at INTEGER NOT NULL,
+         updated_at INTEGER NOT NULL
+     );";
 
 /// المخطط السابع: طابور النشر (مهمة لكل صف).
 const SCHEMA_V7: &str = "CREATE TABLE IF NOT EXISTS publish_queue (
@@ -144,6 +153,9 @@ impl Store {
         if current < 7 {
             self.conn.execute_batch(SCHEMA_V7)?;
         }
+        if current < 8 {
+            self.conn.execute_batch(SCHEMA_V8)?;
+        }
         if current < SCHEMA_VERSION {
             self.conn
                 .pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -220,6 +232,61 @@ impl Store {
         self.conn
             .execute("DELETE FROM providers WHERE id = ?1", [id])?;
         Ok(())
+    }
+
+    /// كل بروفايلات الصوت المحفوظة بترتيب الإضافة.
+    pub fn voice_presets(&self) -> Result<Vec<VoicePreset>> {
+        let mut statement = self
+            .conn
+            .prepare_cached("SELECT id, name, json FROM voice_presets ORDER BY id ASC")?;
+        let rows = statement.query_map([], |row| {
+            Ok(VoicePreset {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                json: row.get(2)?,
+            })
+        })?;
+        let mut presets = Vec::new();
+        for row in rows {
+            presets.push(row?);
+        }
+        Ok(presets)
+    }
+
+    /// بروفايل صوت واحد بالمعرّف، أو `None` إن لم يوجد.
+    pub fn voice_preset(&self, id: i64) -> Result<Option<VoicePreset>> {
+        let mut statement = self
+            .conn
+            .prepare_cached("SELECT id, name, json FROM voice_presets WHERE id = ?1")?;
+        let mut rows = statement.query([id])?;
+        match rows.next()? {
+            Some(row) => Ok(Some(VoicePreset {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                json: row.get(2)?,
+            })),
+            None => Ok(None),
+        }
+    }
+
+    /// إضافة بروفايل صوت وإرجاع معرّفه.
+    pub fn add_voice_preset(&self, name: &str, json: &str) -> Result<i64> {
+        let stamp = now();
+        self.conn.execute(
+            "INSERT INTO voice_presets (name, json, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?3)",
+            rusqlite::params![name, json, stamp],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    /// تحديث اسم بروفايل وإعداداته، وإرجاع هل وُجد.
+    pub fn update_voice_preset(&self, id: i64, name: &str, json: &str) -> Result<bool> {
+        let affected = self.conn.execute(
+            "UPDATE voice_presets SET name = ?2, json = ?3, updated_at = ?4 WHERE id = ?1",
+            rusqlite::params![id, name, json, now()],
+        )?;
+        Ok(affected > 0)
     }
 
     /// قراءة ملف القناة (فارغ إن لم يُحفظ شيء بعد).
@@ -558,6 +625,17 @@ pub struct NewQueueItem {
     pub thumbnail: bool,
 }
 
+/// بروفايل صوت محفوظ (JSON خام؛ التفسير على طبقة الخادم).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VoicePreset {
+    /// المعرّف المتزايد.
+    pub id: i64,
+    /// الاسم الظاهر في القائمة المنسدلة.
+    pub name: String,
+    /// إعدادات الصوت كـ JSON.
+    pub json: String,
+}
+
 /// صف ملف القناة الوحيد (JSON خام؛ التفسير على طبقة الخادم).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChannelProfile {
@@ -727,6 +805,38 @@ mod tests {
         assert_eq!(store.queue_items().expect("items")[0].status, "pending");
         assert!(store.queue_delete(id).expect("delete"));
         assert!(!store.queue_delete(id).expect("delete missing"));
+    }
+
+    #[test]
+    fn voice_presets_are_added_and_updated() {
+        let store = Store::open_in_memory().expect("in-memory db");
+        assert!(store.voice_presets().expect("list").is_empty());
+
+        let first = store
+            .add_voice_preset("إنجليزي", r#"{"engine":"tiny-voca"}"#)
+            .expect("add");
+        let second = store
+            .add_voice_preset("عربي", r#"{"engine":"provider"}"#)
+            .expect("add");
+        assert_eq!(store.voice_presets().expect("list").len(), 2);
+
+        let preset = store.voice_preset(first).expect("read").expect("exists");
+        assert_eq!(preset.name, "إنجليزي");
+        assert_eq!(preset.json, r#"{"engine":"tiny-voca"}"#);
+
+        assert!(store
+            .update_voice_preset(
+                first,
+                "إنجليزي جديد",
+                r#"{"engine":"tiny-voca","voice":"F2"}"#
+            )
+            .expect("update"));
+        let preset = store.voice_preset(first).expect("read").expect("exists");
+        assert_eq!(preset.name, "إنجليزي جديد");
+        assert!(!store
+            .update_voice_preset(999, "x", "{}")
+            .expect("update missing"));
+        assert!(store.voice_preset(second).expect("read").is_some());
     }
 
     #[test]

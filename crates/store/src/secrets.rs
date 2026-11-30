@@ -12,23 +12,79 @@ fn entry(provider_id: &str) -> Result<keyring::Entry> {
     keyring::Entry::new(SERVICE, provider_id).map_err(|error| Error::Keyring(error.to_string()))
 }
 
-/// حفظ (أو تحديث) مفتاح مزوّد.
+/// حفظ (أو تحديث) مفتاح واحد (للتوافق مع الإصدارات السابقة).
+///
+/// يُخزَّن كعنصر واحد في القائمة `api_keys`.
 pub fn set_api_key(provider_id: &str, api_key: &str) -> Result<()> {
-    entry(provider_id)?
-        .set_password(api_key)
-        .map_err(|error| Error::Keyring(error.to_string()))
+    let trimmed = api_key.trim();
+    if trimmed.is_empty() {
+        delete_secret(provider_id)
+    } else {
+        set_api_keys(provider_id, &[trimmed.to_string()])
+    }
 }
 
-/// قراءة مفتاح مزوّد، أو `None` إن لم يكن محفوظاً.
-pub fn api_key(provider_id: &str) -> Result<Option<String>> {
+/// قراءة كل مفاتيح مزوّد (قد تكون 0 أو أكثر).
+///
+/// التخزين: JSON array (`["key1","key2"]`) في إدخال واحد من الـ keychain.
+/// للتوافق، إذا وُجدت قيمة قديمة (نص غير JSON) تُعامل كمفتاح واحد.
+pub fn api_keys(provider_id: &str) -> Result<Vec<String>> {
     match entry(provider_id)?.get_password() {
-        Ok(key) => Ok(Some(key)),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Ok(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Ok(Vec::new());
+            }
+            if let Ok(keys) = serde_json::from_str::<Vec<String>>(trimmed) {
+                Ok(keys
+                    .into_iter()
+                    .map(|key| key.trim().to_string())
+                    .filter(|key| !key.is_empty())
+                    .collect())
+            } else {
+                Ok(vec![trimmed.to_string()])
+            }
+        }
+        Err(keyring::Error::NoEntry) => Ok(Vec::new()),
         Err(error) => Err(Error::Keyring(error.to_string())),
     }
 }
 
-/// حذف مفتاح مزوّد (لا خطأ إن لم يوجد).
+/// قراءة مفتاح مزوّد (الأول) — للتوافق.
+pub fn api_key(provider_id: &str) -> Result<Option<String>> {
+    Ok(api_keys(provider_id)?.into_iter().next())
+}
+
+/// حفظ (أو استبدال) قائمة مفاتيح مزوّد. قائمة فارغة تحذف الإدخال.
+pub fn set_api_keys(provider_id: &str, api_keys: &[String]) -> Result<()> {
+    let keys: Vec<String> = api_keys
+        .iter()
+        .map(|key| key.trim().to_string())
+        .filter(|key| !key.is_empty())
+        .collect();
+    if keys.is_empty() {
+        return delete_secret(provider_id);
+    }
+    let json = serde_json::to_string(&keys).map_err(|error| Error::Keyring(error.to_string()))?;
+    entry(provider_id)?
+        .set_password(&json)
+        .map_err(|error| Error::Keyring(error.to_string()))
+}
+
+/// إضافة مفاتيح إلى القائمة (بدون تكرار) — للتوافق (يُستخدم من الخادم).
+pub fn add_api_keys(provider_id: &str, new_keys: &[String]) -> Result<Vec<String>> {
+    let mut existing = api_keys(provider_id)?;
+    for key in new_keys {
+        let trimmed = key.trim();
+        if !trimmed.is_empty() && !existing.iter().any(|item| item == trimmed) {
+            existing.push(trimmed.to_string());
+        }
+    }
+    set_api_keys(provider_id, &existing)?;
+    Ok(existing)
+}
+
+/// حذف جميع مفاتيح مزوّد (لا خطأ إن لم يوجد).
 pub fn delete_api_key(provider_id: &str) -> Result<()> {
     delete_secret(provider_id)
 }

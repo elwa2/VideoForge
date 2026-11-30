@@ -123,7 +123,8 @@ Cargo.toml                 workspace + workspace.dependencies (نسخة واحد
 rust-toolchain.toml        تثبيت stable-x86_64-pc-windows-gnu (لا يُعدّل بدون طلب)
 crates/core                pipeline / state machine / الطابور (لا يعرف Tauri)
 crates/llm                 مزوّدو OpenAI / Anthropic / Gemini + streaming
-crates/tts                 Edge TTS، oddadmix، التوقيتات والتطبيع
+crates/tts                 Edge TTS، oddadmix، tiny-voca، التوقيتات والتطبيع
+crates/tiny-voca           منفذ Rust خالص لـ tiny-voca (إنجليزي، F2/M2، بدون شبكة)
 crates/render              ffmpeg + frames + validator الكود المولَّد
 crates/youtube             OAuth/PKCE، الرفع، الحصة، طابور النشر
 crates/channel             تحليل القناة، الـ brief، الهوية، تعقيم SVG

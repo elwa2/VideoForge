@@ -96,7 +96,7 @@ fn set_approved(state: &AppState, approved: bool) -> Result<(), ApiError> {
 struct Resolved {
     protocol: videoforge_llm::Protocol,
     base_url: String,
-    api_key: String,
+    api_keys: Vec<String>,
     model: String,
 }
 
@@ -122,15 +122,19 @@ fn resolve(state: &AppState, inputs: &ChannelInputs) -> Result<Resolved, ApiErro
     let config: ProviderConfig = serde_json::from_str(&raw)
         .map_err(|error| ApiError::internal(format!("إعداد المزوّد تالف: {error}")))?;
 
-    let api_key = secrets::api_key(provider_id)
+    let api_keys = secrets::api_keys(provider_id)
         .map_err(internal)?
+        .into_iter()
         .filter(|key| !key.is_empty())
-        .ok_or_else(|| ApiError::bad_request("أضف مفتاح API لهذا المزوّد أولاً"))?;
+        .collect::<Vec<_>>();
+    if api_keys.is_empty() {
+        return Err(ApiError::bad_request("أضف مفتاح API لهذا المزوّد أولاً"));
+    }
 
     Ok(Resolved {
         protocol: config.protocol,
         base_url: config.base_url,
-        api_key,
+        api_keys,
         model: model.to_string(),
     })
 }
@@ -146,20 +150,28 @@ pub(crate) async fn generate(
 ) -> Result<String, ApiError> {
     let inputs = stored_inputs(state)?;
     let resolved = resolve(state, &inputs)?;
-    chat::complete(
-        resolved.protocol,
-        &resolved.base_url,
-        &resolved.api_key,
-        &chat::ChatRequest {
-            model: resolved.model,
-            system: system.to_string(),
-            user,
-            max_tokens,
-            temperature: 0.4,
-        },
-    )
-    .await
-    .map_err(bad_request)
+    let request = chat::ChatRequest {
+        model: resolved.model,
+        system: system.to_string(),
+        user,
+        max_tokens,
+        temperature: 0.4,
+    };
+
+    // تدوير المفاتيح: عند نفاد حصة أو رفض مفتاح، جرّب التالي حتى ينجح أو
+    // تُستنفد كل المفاتيح (لا توقف العمل).
+    let mut last_error = None;
+    for key in &resolved.api_keys {
+        match chat::complete(resolved.protocol, &resolved.base_url, key, &request).await {
+            Ok(text) => return Ok(text),
+            Err(error) => last_error = Some(error),
+        }
+    }
+    Err(bad_request(
+        last_error
+            .map(|error| error.to_string())
+            .unwrap_or_else(|| "لا يوجد مفتاح API متاح".to_string()),
+    ))
 }
 
 /// حالة القناة الحالية.

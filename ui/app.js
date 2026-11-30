@@ -5,6 +5,7 @@ import { initProviders } from "./providers.js";
 import { initChannel } from "./channel.js";
 import { initContent } from "./content.js";
 import { initVoice } from "./voice.js";
+import { initProfiles } from "./profiles.js";
 import { initCode } from "./code.js";
 import { initRender } from "./render.js";
 import { initYouTube } from "./youtube.js";
@@ -90,6 +91,7 @@ async function boot() {
   initChannel();
   initContent();
   initVoice();
+  initProfiles();
   initCode();
   initRender();
   initYouTube();

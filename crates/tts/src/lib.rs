@@ -4,6 +4,7 @@
 
 pub mod speech;
 pub mod timing;
+pub mod tinyvoca;
 pub mod wav;
 
 pub use speech::{synthesize_wav, SpeechRequest};
@@ -26,12 +27,17 @@ pub enum Engine {
     CustomFile,
     /// مزوّد متوافق مع OpenAI (`POST /audio/speech`) ينتج WAV.
     Provider,
+    /// tiny-voca (إنجليزي فقط): F2 (أنثى) و M2 (ذكر)، 24 kHz، بدون شبكة.
+    TinyVoca,
 }
 
 impl Engine {
     /// هل المحرّك يعمل بدون شبكة؟
     pub fn is_local(self) -> bool {
-        matches!(self, Engine::Oddadmix | Engine::CustomFile)
+        matches!(
+            self,
+            Engine::Oddadmix | Engine::CustomFile | Engine::TinyVoca
+        )
     }
 
     /// هل يعيد توقيتات على مستوى الكلمة من المزوّد؟

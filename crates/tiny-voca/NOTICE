@@ -1,0 +1,39 @@
+tiny-voca-rust
+Copyright 2026 the contributors of tiny-voca-rust
+
+This product includes software and weights developed by third parties.
+
+--------------------------------------------------------------------------
+tiny-voca (Apache-2.0)
+--------------------------------------------------------------------------
+The model architecture and the trained weights embedded in
+src/weights/weights.bin are derived from tiny-voca:
+
+  tiny-voca: a 4.5M-parameter two-voice English text-to-speech model
+  Copyright 2026 Muhammed Nazeem
+  https://huggingface.co/n4ze3m/tiny-voca
+  License: Apache-2.0
+
+Changes made: the checkpoint's state dictionary was converted to a flat
+little-endian float32 blob with the tensors stored in name order, and the
+inference path was reimplemented in Rust. The trained parameter values are
+unchanged.
+
+--------------------------------------------------------------------------
+dizione (Apache-2.0)
+--------------------------------------------------------------------------
+The text-to-phoneme layer of this crate is a port of dizione (Apache-2.0).
+Its built dictionary derives from CMUdict, and the files under
+src/text/data/ carry both the dictionary and the homograph data dizione
+ships. The CMUdict notice, the exact dictionary version, and the notice for
+the homograph data are in THIRD-PARTY.md, which must travel with any binary
+that embeds src/text/data/.
+
+--------------------------------------------------------------------------
+Dataset (CC BY 4.0)
+--------------------------------------------------------------------------
+The training dataset used by tiny-voca is licensed CC BY 4.0. That licence
+covers the dataset, not the trained weights. The dataset's title and authors
+are not recorded here; the attribution and the licence link are on the model
+card at https://huggingface.co/n4ze3m/tiny-voca, and they have to travel with
+any redistribution.

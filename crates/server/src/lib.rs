@@ -281,6 +281,15 @@ pub fn router(ui_dir: impl AsRef<Path>, state: AppState) -> Router {
             "/api/voice",
             get(voice::get_handler).put(voice::save_profile_handler),
         )
+        .route(
+            "/api/voice/presets",
+            get(voice::presets_handler).post(voice::create_preset_handler),
+        )
+        .route("/api/voice/presets/{id}", put(voice::update_preset_handler))
+        .route(
+            "/api/voice/presets/{id}/apply",
+            post(voice::apply_preset_handler),
+        )
         .route("/api/voice/synthesize", post(voice::synthesize_handler))
         .route("/api/voice/upload", post(voice::upload_handler))
         .route("/api/voice/timings", post(voice::timings_handler))

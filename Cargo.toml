@@ -4,6 +4,7 @@ members = [
     "crates/core",
     "crates/llm",
     "crates/tts",
+    "crates/tiny-voca",
     "crates/render",
     "crates/youtube",
     "crates/channel",
@@ -48,6 +49,7 @@ tokio = { version = "1.40", features = [
 tower-http = { version = "0.6", features = ["fs", "cors"] }
 tract-onnx = "0.23"
 axum = "0.8"
+tiny-voca = { path = "crates/tiny-voca" }
 
 [workspace.package]
 edition = "2021"

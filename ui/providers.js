@@ -26,8 +26,11 @@ const el = {
   name: document.getElementById("f-name"),
   base: document.getElementById("f-base"),
   protocol: document.getElementById("f-protocol"),
-  key: document.getElementById("f-key"),
   keyState: document.getElementById("f-key-state"),
+  keyCount: document.getElementById("f-key-count"),
+  newKeys: document.getElementById("f-new-keys"),
+  replaceKeys: document.getElementById("f-replace-keys"),
+  clearKeys: document.getElementById("f-clear-keys"),
   save: document.getElementById("p-save"),
   test: document.getElementById("p-test"),
   models: document.getElementById("p-models"),
@@ -97,7 +100,10 @@ function renderList() {
     badges.className = "badges";
     badges.append(badge(`${provider.models.length} موديل`));
     badges.append(
-      badge(provider.has_key ? "مفتاح محفوظ" : "بلا مفتاح", provider.has_key ? "ok" : "warn"),
+      badge(
+        provider.key_count ? `${provider.key_count} مفتاح` : "بلا مفتاح",
+        provider.key_count ? "ok" : "warn",
+      ),
     );
 
     head.append(title, badges);
@@ -141,13 +147,43 @@ function fillEditor(source) {
   el.name.value = source.display_name || "";
   el.base.value = source.base_url || "";
   el.protocol.value = source.protocol || "openai-chat-completions";
-  el.key.value = "";
-  el.key.placeholder = source.has_key ? "محفوظ — اكتب مفتاحاً جديداً لتغييره" : "sk-…";
-  el.keyState.textContent = source.has_key
-    ? "مفتاح محفوظ في مخزن النظام"
+  el.newKeys.value = "";
+  el.replaceKeys.checked = false;
+  const count = source.key_count || 0;
+  el.keyCount.textContent = String(count);
+  el.keyState.textContent = count
+    ? `${count} مفتاح محفوظ في مخزن النظام`
     : "لا يوجد مفتاح محفوظ";
   el.del.hidden = !saved;
   el.title.textContent = saved ? "تعديل مزوّد" : "إضافة مزوّد";
+
+  if (el.clearKeys) {
+    el.clearKeys.onclick = async () => {
+      if (!editingId) {
+        return;
+      }
+      if (!window.confirm("حذف جميع مفاتيح هذا المزوّد؟")) {
+        return;
+      }
+      setBusy(true);
+      try {
+        await api.saveProvider(editingId, {
+          display_name: el.name.value.trim() || editingId,
+          base_url: el.base.value.trim(),
+          protocol: el.protocol.value,
+          models: draftModels,
+          api_keys: [],
+        });
+        await loadProviders(editingId);
+        el.newKeys.value = "";
+        setNote("تم حذف جميع المفاتيح.", "ok");
+      } catch (error) {
+        setNote(error.message, "error");
+      } finally {
+        setBusy(false);
+      }
+    };
+  }
   setNote("");
 
   renderModels(source.models || []);
@@ -159,19 +195,35 @@ function isValidId(id) {
   return /^[a-z][a-z0-9_-]*$/.test(id);
 }
 
+function newKeysList() {
+  return el.newKeys.value
+    .split(/\r?\n|,/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 function formValues() {
-  return {
+  const values = {
     id: el.id.value.trim(),
     base_url: el.base.value.trim(),
     protocol: el.protocol.value,
-    api_key: el.key.value.trim(),
   };
+  const keys = newKeysList();
+  if (keys.length) {
+    if (el.replaceKeys.checked) {
+      values.api_keys = keys;
+    } else {
+      values.add_keys = keys;
+    }
+  }
+  return values;
 }
 
 function probePayload(values) {
   const payload = { base_url: values.base_url, protocol: values.protocol };
-  if (values.api_key) {
-    payload.api_key = values.api_key;
+  const keys = newKeysList();
+  if (keys.length) {
+    payload.api_keys = keys;
   }
   return payload;
 }
@@ -224,7 +276,8 @@ async function save() {
       base_url: values.base_url,
       protocol: values.protocol,
       models: draftModels,
-      api_key: values.api_key || null,
+      api_keys: values.api_keys || null,
+      add_keys: values.add_keys || null,
     });
     await loadProviders(values.id);
     setNote("تم الحفظ ✓", "ok");

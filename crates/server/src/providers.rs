@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use videoforge_llm::{http, is_valid_id, ModelInfo, Protocol, ProviderConfig};
 use videoforge_store::secrets;
 
-/// ملخص مزوّد للعرض في الواجهة (بدون مفتاح).
+/// ملخص مزوّد للعرض في الواجهة (بدون مفاتيح).
 #[derive(Debug, Serialize)]
 pub struct ProviderSummary {
     /// معرّف المزوّد.
@@ -27,6 +27,8 @@ pub struct ProviderSummary {
     pub models: Vec<ModelInfo>,
     /// هل يوجد مفتاح محفوظ في الـ keychain؟
     pub has_key: bool,
+    /// عدد المفاتيح المحفوظة (للتدوير عند نفاد الحصة).
+    pub key_count: usize,
 }
 
 /// طلب حفظ مزوّد.
@@ -41,9 +43,15 @@ pub struct SaveProvider {
     /// الموديلات (تُحفظ كما هي إن أُرسلت).
     #[serde(default)]
     pub models: Vec<ModelInfo>,
-    /// مفتاح جديد: `null` يُبقي القديم، والنص الفارغ يحذفه.
+    /// مفتاح جديد (للتوافق): `null` يُبقي القديم، والنص الفارغ يحذفه.
     #[serde(default)]
     pub api_key: Option<String>,
+    /// قائمة مفاتيح (استبدال كامل): `null` يُبقي القديم، وقائمة فارغة تحذف كل المفاتيح.
+    #[serde(default)]
+    pub api_keys: Option<Vec<String>>,
+    /// مفاتيح للإضافة (append) إلى القائمة (بدون تكرار).
+    #[serde(default)]
+    pub add_keys: Option<Vec<String>>,
 }
 
 /// طلب جلب الموديلات أو اختبار الاتصال.
@@ -60,6 +68,12 @@ pub struct ProbeRequest {
     /// مفتاح يُستخدم لهذا الطلب بدل المفتاح المحفوظ.
     #[serde(default)]
     pub api_key: Option<String>,
+    /// قائمة مفاتيح بديلة (استبدال كامل لهذا الطلب فقط).
+    #[serde(default)]
+    pub api_keys: Option<Vec<String>>,
+    /// مفاتيح بديلة للإضافة (append) لهذا الطلب فقط.
+    #[serde(default)]
+    pub add_keys: Option<Vec<String>>,
 }
 
 /// نتيجة اختبار الاتصال.
@@ -100,10 +114,11 @@ fn summary(config: &ProviderConfig) -> ProviderSummary {
         base_url: config.base_url.clone(),
         protocol: config.protocol,
         models: config.models.clone(),
-        has_key: secrets::api_key(&config.id)
+        has_key: !secrets::api_keys(&config.id)
             .ok()
-            .flatten()
-            .is_some_and(|key| !key.is_empty()),
+            .unwrap_or_default()
+            .is_empty(),
+        key_count: secrets::api_keys(&config.id).ok().unwrap_or_default().len(),
     }
 }
 
@@ -111,18 +126,19 @@ fn summary(config: &ProviderConfig) -> ProviderSummary {
 pub(crate) fn resolve_credentials(
     state: &AppState,
     provider_id: &str,
-) -> Result<(String, String), ApiError> {
+) -> Result<(String, Vec<String>), ApiError> {
     validate_id(provider_id)?;
     let raw = state
         .with_store(|store| store.provider(provider_id))?
         .ok_or_else(|| ApiError::bad_request("المزوّد غير محفوظ"))?;
     let config: ProviderConfig = serde_json::from_str(&raw)
         .map_err(|error| ApiError::internal(format!("إعداد المزوّد تالف: {error}")))?;
-    let api_key = secrets::api_key(provider_id)
-        .map_err(|error| ApiError::internal(error.to_string()))?
-        .filter(|key| !key.is_empty())
-        .ok_or_else(|| ApiError::bad_request("أضف مفتاح API لهذا المزوّد أولاً"))?;
-    Ok((config.base_url, api_key))
+    let api_keys =
+        secrets::api_keys(provider_id).map_err(|error| ApiError::internal(error.to_string()))?;
+    if api_keys.is_empty() {
+        return Err(ApiError::bad_request("أضف مفتاح API لهذا المزوّد أولاً"));
+    }
+    Ok((config.base_url, api_keys))
 }
 
 fn load(state: &AppState, id: &str) -> Result<ProviderConfig, ApiError> {
@@ -183,13 +199,19 @@ pub(crate) async fn save_handler(
         .map_err(|error| ApiError::internal(format!("تعذّر تجهيز الإعداد: {error}")))?;
     state.with_store(|store| store.set_provider(&id, &json))?;
 
-    match body.api_key.as_deref() {
-        Some("") => {
-            secrets::delete_api_key(&id).map_err(|error| ApiError::internal(error.to_string()))?
+    if let Some(keys) = body.api_keys.as_ref() {
+        secrets::set_api_keys(&id, keys).map_err(|error| ApiError::internal(error.to_string()))?;
+    } else if let Some(new_keys) = body.add_keys.as_ref() {
+        secrets::add_api_keys(&id, new_keys)
+            .map_err(|error| ApiError::internal(error.to_string()))?;
+    } else {
+        match body.api_key.as_deref() {
+            Some("") => secrets::delete_api_key(&id)
+                .map_err(|error| ApiError::internal(error.to_string()))?,
+            Some(key) => secrets::set_api_key(&id, key.trim())
+                .map_err(|error| ApiError::internal(error.to_string()))?,
+            None => {}
         }
-        Some(key) => secrets::set_api_key(&id, key.trim())
-            .map_err(|error| ApiError::internal(error.to_string()))?,
-        None => {}
     }
 
     Ok(Json(summary(&config)))
@@ -226,15 +248,47 @@ async fn probe(state: &AppState, id: &str, body: ProbeRequest) -> Result<Vec<Mod
             .map(|config| config.protocol)
             .ok_or_else(|| ApiError::bad_request("اختر البروتوكول"))?,
     };
-    let api_key = match body.api_key.map(|key| key.trim().to_string()) {
-        Some(key) if !key.is_empty() => Some(key),
-        _ => secrets::api_key(id).map_err(|error| ApiError::internal(error.to_string()))?,
+    let candidate_keys: Vec<String> = match body.api_key.map(|key| key.trim().to_string()) {
+        Some(key) if !key.is_empty() => vec![key],
+        _ => {
+            if let Some(keys) = body.api_keys.as_ref() {
+                keys.iter()
+                    .map(|key| key.trim().to_string())
+                    .filter(|key| !key.is_empty())
+                    .collect()
+            } else if let Some(keys) = body.add_keys.as_ref() {
+                keys.iter()
+                    .map(|key| key.trim().to_string())
+                    .filter(|key| !key.is_empty())
+                    .collect()
+            } else {
+                secrets::api_keys(id).map_err(|error| ApiError::internal(error.to_string()))?
+            }
+        }
+    };
+    let candidate_keys = if candidate_keys.is_empty() {
+        secrets::api_keys(id).map_err(|error| ApiError::internal(error.to_string()))?
+    } else {
+        candidate_keys
+    };
+    if candidate_keys.is_empty() {
+        return Err(ApiError::bad_request("أضف مفتاح API أولاً"));
     }
-    .ok_or_else(|| ApiError::bad_request("أضف مفتاح API أولاً"))?;
 
-    let models = http::fetch_models(protocol, &base_url, &api_key)
-        .await
-        .map_err(|error| ApiError::bad_request(error.to_string()))?;
+    let mut models_result = None;
+    let mut last_error = None;
+    for key in &candidate_keys {
+        match http::fetch_models(protocol, &base_url, key).await {
+            Ok(models) => {
+                models_result = Some(models);
+                break;
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    let models = models_result.ok_or_else(|| {
+        ApiError::bad_request(last_error.map(|e| e.to_string()).unwrap_or_default())
+    })?;
 
     if let Some(mut config) = stored {
         config.base_url = base_url;

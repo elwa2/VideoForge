@@ -2,7 +2,7 @@
 
 use crate::{channel, ApiError, AppState};
 use axum::{
-    extract::State,
+    extract::{Path, State},
     http::{header, HeaderValue},
     response::IntoResponse,
     Json,
@@ -16,6 +16,9 @@ use videoforge_tts::{
 
 /// ملف الصوت الوحيد للمسودة الحالية.
 const AUDIO_FILE: &str = "voice.wav";
+
+/// مفتاح البروفايل النشط في جدول meta.
+const ACTIVE_PRESET_KEY: &str = "voice_preset_active";
 
 /// معلومات الملف الصوتي المحفوظ.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -53,6 +56,45 @@ pub struct UploadRequest {
     pub data_base64: String,
 }
 
+/// بروفايل صوت محفوظ كما تعرضه الواجهة.
+#[derive(Debug, Clone, Serialize)]
+pub struct PresetSummary {
+    /// المعرّف.
+    pub id: i64,
+    /// الاسم الظاهر في القائمة.
+    pub name: String,
+    /// إعدادات الصوت.
+    pub profile: VoiceProfile,
+}
+
+/// قائمة البروفايلات مع البروفايل النشط.
+#[derive(Debug, Serialize)]
+pub struct PresetList {
+    /// معرّف البروفايل النشط، إن وُجد.
+    pub active: Option<i64>,
+    /// كل البروفايلات بترتيب الإضافة.
+    pub presets: Vec<PresetSummary>,
+}
+
+/// طلب إضافة بروفايل أو إعادة تسميته.
+#[derive(Debug, Deserialize)]
+pub struct PresetRequest {
+    /// اسم البروفايل.
+    pub name: String,
+    /// إعدادات الصوت المطلوب حفظها؛ إن غابت يُستخدم المحفوظ حالياً.
+    #[serde(default)]
+    pub profile: Option<VoiceProfile>,
+}
+
+/// نتيجة إضافة/تعديل/تطبيق بروفايل: القائمة والحالة معاً.
+#[derive(Debug, Serialize)]
+pub struct PresetUpdate {
+    /// كل البروفايلات والبروفايل النشط.
+    pub presets: PresetList,
+    /// حالة الصوت الحالية (لتطبيقها في الواجهة فوراً).
+    pub voice: VoiceState,
+}
+
 /// طلب إعادة بناء التوقيتات.
 #[derive(Debug, Default, Deserialize)]
 pub struct TimingsRequest {
@@ -76,13 +118,22 @@ fn default_profile(state: &AppState) -> VoiceProfile {
         .map(|inputs| inputs.language().to_string())
         .unwrap_or_else(|| "ar".to_string());
 
+    let (engine, voice, model) = if language == "en" {
+        (Engine::TinyVoca, "M2".to_string(), String::new())
+    } else {
+        (
+            Engine::Provider,
+            "alloy".to_string(),
+            "gpt-4o-mini-tts".to_string(),
+        )
+    };
     VoiceProfile {
-        engine: Engine::Provider,
-        voice: "alloy".to_string(),
+        engine,
+        voice,
         language,
         rate: 1.0,
         provider_id: None,
-        model: "gpt-4o-mini-tts".to_string(),
+        model,
     }
 }
 
@@ -154,6 +205,97 @@ fn save_timings(state: &AppState, timings: &[WordTiming]) -> Result<(), ApiError
     save(state, VideoField::Timings, &timings)
 }
 
+/// البروفايل النشط، بعد التحقق من أنه ما زال موجوداً.
+fn active_preset(state: &AppState) -> Result<Option<i64>, ApiError> {
+    let Some(raw) = state.with_store(|store| store.meta(ACTIVE_PRESET_KEY))? else {
+        return Ok(None);
+    };
+    let Ok(id) = raw.parse::<i64>() else {
+        return Ok(None);
+    };
+    let exists = state.with_store(|store| store.voice_preset(id))?.is_some();
+    Ok(exists.then_some(id))
+}
+
+fn set_active_preset(state: &AppState, id: i64) -> Result<(), ApiError> {
+    state.with_store(|store| store.set_meta(ACTIVE_PRESET_KEY, &id.to_string()))
+}
+
+/// تحديث البروفايل النشط ليطابق إعدادات الصوت الحالية (تعديل ضمني عند الحفظ).
+fn sync_active_preset(state: &AppState, profile: &VoiceProfile) -> Result<(), ApiError> {
+    let Some(id) = active_preset(state)? else {
+        return Ok(());
+    };
+    let Some(preset) = state.with_store(|store| store.voice_preset(id))? else {
+        return Ok(());
+    };
+    let json = serde_json::to_string(profile).map_err(internal)?;
+    state.with_store(|store| store.update_voice_preset(id, &preset.name, &json))?;
+    Ok(())
+}
+
+fn preset_list(state: &AppState) -> Result<PresetList, ApiError> {
+    let rows = state.with_store(|store| store.voice_presets())?;
+    let presets: Vec<PresetSummary> = rows
+        .into_iter()
+        .filter_map(|row| {
+            let profile = serde_json::from_str::<VoiceProfile>(&row.json).ok()?;
+            Some(PresetSummary {
+                id: row.id,
+                name: row.name,
+                profile,
+            })
+        })
+        .collect();
+    Ok(PresetList {
+        active: active_preset(state)?,
+        presets,
+    })
+}
+
+/// تطبيق بروفايل على إعدادات الصوت الحالية.
+fn use_preset(state: &AppState, id: i64) -> Result<(), ApiError> {
+    let raw = state
+        .with_store(|store| store.voice_preset(id))?
+        .ok_or_else(|| ApiError::not_found("البروفايل غير موجود"))?;
+    let profile: VoiceProfile = serde_json::from_str(&raw.json)
+        .map_err(|error| ApiError::internal(format!("بروفايل الصوت تالف: {error}")))?;
+    let profile = normalize_profile(profile, state);
+    save(state, VideoField::Voice, &profile)?;
+    set_active_preset(state, id)
+}
+
+fn preset_update(state: &AppState) -> Result<PresetUpdate, ApiError> {
+    Ok(PresetUpdate {
+        presets: preset_list(state)?,
+        voice: load(state)?,
+    })
+}
+
+/// الإعدادات التي سيُحفظ بها البروفايل: من الواجهة إن أرسلتها، وإلّا المحفوظة.
+fn preset_profile(
+    state: &AppState,
+    candidate: Option<VoiceProfile>,
+) -> Result<VoiceProfile, ApiError> {
+    match candidate {
+        Some(profile) => Ok(normalize_profile(profile, state)),
+        None => Ok(load(state)?.profile),
+    }
+}
+
+fn clean_preset_name(name: &str) -> Result<String, ApiError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(ApiError::bad_request("اسم البروفايل مطلوب"));
+    }
+    if name.chars().count() > 40 {
+        return Err(ApiError::bad_request(
+            "اسم البروفايل طويل: 40 حرفاً كحد أقصى",
+        ));
+    }
+    Ok(name.to_string())
+}
+
 /// نص الفيديو المنطوق (المقاطع + الختام).
 fn narration(state: &AppState) -> Result<String, ApiError> {
     let script = crate::video::load(state)?
@@ -202,7 +344,55 @@ pub(crate) async fn save_profile_handler(
         ));
     }
     save(&state, VideoField::Voice, &profile)?;
+    sync_active_preset(&state, &profile)?;
     Ok(Json(load(&state)?))
+}
+
+/// قائمة بروفايلات الصوت المحفوظة.
+pub(crate) async fn presets_handler(
+    State(state): State<AppState>,
+) -> Result<Json<PresetList>, ApiError> {
+    Ok(Json(preset_list(&state)?))
+}
+
+/// حفظ إعدادات الصوت الحالية كبروفايل جديد وتنشيطه.
+pub(crate) async fn create_preset_handler(
+    State(state): State<AppState>,
+    Json(body): Json<PresetRequest>,
+) -> Result<Json<PresetUpdate>, ApiError> {
+    let name = clean_preset_name(&body.name)?;
+    let profile = preset_profile(&state, body.profile)?;
+    save(&state, VideoField::Voice, &profile)?;
+    let json = serde_json::to_string(&profile).map_err(internal)?;
+    let id = state.with_store(|store| store.add_voice_preset(&name, &json))?;
+    set_active_preset(&state, id)?;
+    Ok(Json(preset_update(&state)?))
+}
+
+/// إعادة تسمية بروفايل مع حفظ إعدادات الصوت الحالية داخله.
+pub(crate) async fn update_preset_handler(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(body): Json<PresetRequest>,
+) -> Result<Json<PresetUpdate>, ApiError> {
+    let name = clean_preset_name(&body.name)?;
+    let profile = preset_profile(&state, body.profile)?;
+    save(&state, VideoField::Voice, &profile)?;
+    let json = serde_json::to_string(&profile).map_err(internal)?;
+    let updated = state.with_store(|store| store.update_voice_preset(id, &name, &json))?;
+    if !updated {
+        return Err(ApiError::not_found("البروفايل غير موجود"));
+    }
+    Ok(Json(preset_update(&state)?))
+}
+
+/// تطبيق بروفايل على إعدادات الصوت الحالية.
+pub(crate) async fn apply_preset_handler(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> Result<Json<PresetUpdate>, ApiError> {
+    use_preset(&state, id)?;
+    Ok(Json(preset_update(&state)?))
 }
 
 /// توليد الصوت من النص عبر المزوّد.
@@ -214,6 +404,7 @@ pub(crate) async fn synthesize_handler(
 
     match profile.engine {
         Engine::Provider => {}
+        Engine::TinyVoca => {}
         Engine::CustomFile => {
             return Err(ApiError::bad_request(
                 "المحرّك الحالي «ملف مرفوع»؛ ارفع ملف WAV أو اختر المزوّد",
@@ -226,11 +417,26 @@ pub(crate) async fn synthesize_handler(
         }
     }
 
+    if profile.engine == Engine::TinyVoca {
+        // التوليد محلي وثقيل على المعالج: نفّذه خارج خيط الـ async.
+        let (tts_text, tts_voice, tts_rate) = (text.clone(), profile.voice.clone(), profile.rate);
+        let bytes = tokio::task::spawn_blocking(move || {
+            videoforge_tts::tinyvoca::synthesize_to_bytes(&tts_text, &tts_voice, tts_rate)
+        })
+        .await
+        .map_err(internal)?
+        .map_err(bad_request)?;
+        let audio = write_audio(&state, &bytes, "tts")?;
+        let timings = build_timings(&text, audio.duration_sec, None);
+        save_timings(&state, &timings)?;
+        return Ok(Json(load(&state)?));
+    }
+
     let provider_id = profile
         .provider_id
         .as_deref()
         .ok_or_else(|| ApiError::bad_request("اختر المزوّد في إعدادات الصوت"))?;
-    let (base_url, api_key) = crate::providers::resolve_credentials(&state, provider_id)?;
+    let (base_url, api_keys) = crate::providers::resolve_credentials(&state, provider_id)?;
 
     let request = SpeechRequest {
         model: profile.model.clone(),
@@ -238,9 +444,26 @@ pub(crate) async fn synthesize_handler(
         input: text.clone(),
         speed: profile.rate,
     };
-    let bytes = synthesize_wav(&base_url, &api_key, &request)
-        .await
-        .map_err(bad_request)?;
+
+    // تدوير المفاتيح حتى نجاح التوليد أو استنفادها.
+    let mut last_error = None;
+    let mut bytes = None;
+    for key in &api_keys {
+        match synthesize_wav(&base_url, key, &request).await {
+            Ok(result) => {
+                bytes = Some(result);
+                break;
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    let bytes = bytes.ok_or_else(|| {
+        bad_request(
+            last_error
+                .map(|error| error.to_string())
+                .unwrap_or_else(|| "لا يوجد مفتاح API متاح".to_string()),
+        )
+    })?;
 
     let audio = write_audio(&state, &bytes, "tts")?;
     let timings = build_timings(&text, audio.duration_sec, None);
