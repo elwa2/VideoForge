@@ -10,4 +10,5 @@ description = "التخزين في VideoForge: SQLite (bundled) وkeychain"
 [dependencies]
 keyring.workspace = true
 rusqlite.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
