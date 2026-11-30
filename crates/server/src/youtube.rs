@@ -375,9 +375,13 @@ pub async fn callback_handler(
         return callback_page(false, "العودة من Google بلا رمز تفويض").await;
     };
 
-    let pending_auth = match pending().lock() {
-        Ok(mut guard) => guard.take(),
-        Err(_) => return callback_page(false, "حالة الربط تالفة").await,
+    // القفل يُحرَّر قبل أي `.await`، وإلا صار مستقبل المعالج غير `Send`.
+    let pending_auth = {
+        let mut guard = match pending().lock() {
+            Ok(guard) => guard,
+            Err(_) => return callback_page(false, "حالة الربط تالفة").await,
+        };
+        guard.take()
     };
     let Some(pending_auth) = pending_auth else {
         return callback_page(false, "ابدأ الربط من التطبيق أولاً").await;
