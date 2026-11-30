@@ -312,7 +312,7 @@ pub async fn settings_handler(
 
 /// `POST /api/youtube/auth/start` — يبدأ PKCE ويعيد رابط Google.
 pub async fn auth_start_handler(
-    State(state): State<AppState>,
+    State(_state): State<AppState>,
 ) -> Result<Json<AuthStart>, ApiError> {
     let Some((client_id, _)) = stored_client()? else {
         return Err(ApiError::bad_request("احفظ معرّف العميل وسرّه قبل الربط"));

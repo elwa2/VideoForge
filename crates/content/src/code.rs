@@ -180,6 +180,7 @@ mod tests {
                     index: 2,
                     narration: "ب".to_string(),
                     visual: "رسم تخطيطي".to_string(),
+                    on_screen_text: "ب".to_string(),
                     duration_sec: 6.0,
                     transition: "fade".to_string(),
                 },
