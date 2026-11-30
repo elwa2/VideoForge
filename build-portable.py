@@ -50,6 +50,7 @@ ARTIFACT = "videoforge-windows-gnu"
 BRANCH = "main"
 WAIT_LIMIT_SECONDS = 45 * 60
 POLL_SECONDS = 15
+PE_MACHINE_X64 = 0x8664  # IMAGE_FILE_MACHINE_AMD64
 
 
 def log(message: str) -> None:
@@ -253,6 +254,27 @@ def copy_ffmpeg(out_dir: Path) -> str | None:
     return None
 
 
+def pe_machine(path: Path) -> int | None:
+    """معمارية ملف PE، أو None لو لم يكن ملفاً تنفيذياً صالحاً.
+
+    نسخة الـ artifact قد تحتوي WebView2Loader.dll بمعمارية arm64/x86؛ وضعه بجانب exe x64
+    يمنع التشغيل بخطأ 0xc000007b، فنفحص الرأس قبل النسخ.
+    """
+    try:
+        with path.open("rb") as handle:
+            header = handle.read(0x40)
+            if len(header) < 0x40 or header[:2] != b"MZ":
+                return None
+            offset = int.from_bytes(header[0x3C:0x40], "little")
+            handle.seek(offset)
+            signature_and_machine = handle.read(6)
+    except OSError:
+        return None
+    if len(signature_and_machine) < 6 or signature_and_machine[:4] != b"PE\0\0":
+        return None
+    return int.from_bytes(signature_and_machine[4:6], "little")
+
+
 def assemble(exe_source: Path, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     exe = exe_source / "VideoForge.exe"
@@ -263,9 +285,17 @@ def assemble(exe_source: Path, out_dir: Path) -> None:
         exe = found[0]
     shutil.copy2(exe, out_dir / "VideoForge.exe")
 
+    if pe_machine(out_dir / "VideoForge.exe") != PE_MACHINE_X64:
+        fail("الـ exe في الـ artifact ليس x64؛ لا تشغّله على Windows x64.")
+
     dll = next(iter(exe_source.glob("WebView2Loader.dll")), None)
     if dll is None:
         log("! تحذير: WebView2Loader.dll غير موجود في الـ artifact.")
+    elif pe_machine(dll) != PE_MACHINE_X64:
+        fail(
+            "WebView2Loader.dll في الـ artifact معماريته ليست x64 (يسبب خطأ 0xc000007b).\n"
+            "أعد البناء بعد تحديث ci.yml، أو ضع نسخة x64 منه بجانب الـ exe."
+        )
     else:
         shutil.copy2(dll, out_dir / "WebView2Loader.dll")
 
@@ -278,6 +308,7 @@ def assemble(exe_source: Path, out_dir: Path) -> None:
     log(f"  الحجم: {total / (1024 * 1024):.1f} م.ب (بلا تثبيت، لا يستهلك مساحة أخرى)")
     log(f"  ffmpeg: {'مضمّن في resources/ffmpeg.exe' if ffmpeg else 'غير موجود — ميزات الرسم/التصدير تحتاجه'}")
     log("  شغّل: VideoForge.exe (يحتاج WebView2، وهو مثبّت افتراضياً على Windows 10/11).")
+    log("  مهم: ابقَ مجلد ui/ بجانب الـ exe — التطبيق يقرأ الواجهة من القرص.")
 
 
 def main() -> int:

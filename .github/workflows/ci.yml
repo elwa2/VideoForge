@@ -75,17 +75,43 @@ jobs:
       - name: cargo build --release (GNU)
         run: cargo build --release --target x86_64-pc-windows-gnu
 
+      # webview2-com-sys ينزّل WebView2Loader.dll لكل معمارية (x64/x86/arm64) داخل target/،
+      # و`find ... | head -n 1` قد يلتقط نسخة arm64 أو x86. الـ exe يستورد الملف استيراداً
+      # ثابتاً، وملف بمعمارية مغايرة يمنع التشغيل بخطأ 0xc000007b — لذا نختار x64 بفحص رأس PE.
       - name: Collect exe + WebView2Loader.dll
         run: |
           set -euo pipefail
           mkdir -p artifacts
           cp target/x86_64-pc-windows-gnu/release/VideoForge.exe artifacts/
-          DLL=$(find target -name WebView2Loader.dll | head -n 1 || true)
-          if [ -n "${DLL:-}" ]; then
-            cp "$DLL" artifacts/
-          else
-            echo "::warning::WebView2Loader.dll not found in target/ (tauri-build copies it for GNU targets)"
-          fi
+          python - <<'PY'
+          import pathlib, shutil, struct
+
+          AMD64 = 0x8664  # IMAGE_FILE_MACHINE_AMD64
+
+          def machine(path):
+              data = path.read_bytes()
+              if data[:2] != b"MZ":
+                  return None
+              offset = struct.unpack_from("<I", data, 0x3C)[0]
+              if data[offset:offset + 4] != b"PE\0\0":
+                  return None
+              return struct.unpack_from("<H", data, offset + 4)[0]
+
+          candidates = sorted(pathlib.Path("target").rglob("WebView2Loader.dll"))
+          for candidate in candidates:
+              if machine(candidate) == AMD64:
+                  shutil.copy2(candidate, pathlib.Path("artifacts") / "WebView2Loader.dll")
+                  print("copied", candidate)
+                  break
+          else:
+              raise SystemExit("no x64 WebView2Loader.dll under target/")
+
+          for name in ("artifacts/VideoForge.exe", "artifacts/WebView2Loader.dll"):
+              found = machine(pathlib.Path(name))
+              print(name, hex(found) if found else None)
+              if found != AMD64:
+                  raise SystemExit(f"{name}: not x64")
+          PY
           ls -la artifacts
 
       - name: Upload artifact

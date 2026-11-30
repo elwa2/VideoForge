@@ -182,8 +182,30 @@ jobs:
           cp "$SETUP.sig" videoforge-windows-gnu-installer.exe.sig 2>/dev/null || true
 
           cp "target/x86_64-pc-windows-gnu/release/VideoForge.exe" dist/
-          DLL=$(find target -name WebView2Loader.dll | head -n 1 || true)
-          if [ -n "${DLL:-}" ]; then cp "$DLL" dist/; fi
+          # نفس سبب ci.yml: نأخذ WebView2Loader.dll الخاص بـ x64 فقط (خطأ 0xc000007b عند اختلاف المعمارية).
+          python - dist <<'PY'
+          import pathlib, shutil, struct, sys
+
+          AMD64 = 0x8664  # IMAGE_FILE_MACHINE_AMD64
+          out = pathlib.Path(sys.argv[1])
+
+          def machine(path):
+              data = path.read_bytes()
+              if data[:2] != b"MZ":
+                  return None
+              offset = struct.unpack_from("<I", data, 0x3C)[0]
+              if data[offset:offset + 4] != b"PE\0\0":
+                  return None
+              return struct.unpack_from("<H", data, offset + 4)[0]
+
+          for candidate in sorted(pathlib.Path("target").rglob("WebView2Loader.dll")):
+              if machine(candidate) == AMD64:
+                  shutil.copy2(candidate, out / "WebView2Loader.dll")
+                  print("copied", candidate)
+                  break
+          else:
+              raise SystemExit("no x64 WebView2Loader.dll under target/")
+          PY
           # الواجهة الساكنة تُقرأ من بجانب الـ exe (src-tauri/src/web.rs)، فتضمينها إجباري.
           cp -r ui dist/ui
 
