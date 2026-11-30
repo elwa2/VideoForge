@@ -184,6 +184,8 @@ jobs:
           cp "target/x86_64-pc-windows-gnu/release/VideoForge.exe" dist/
           DLL=$(find target -name WebView2Loader.dll | head -n 1 || true)
           if [ -n "${DLL:-}" ]; then cp "$DLL" dist/; fi
+          # الواجهة الساكنة تُقرأ من بجانب الـ exe (src-tauri/src/web.rs)، فتضمينها إجباري.
+          cp -r ui dist/ui
 
           python - "$VERSION" <<'PY'
           import pathlib, sys, zipfile
@@ -191,9 +193,9 @@ jobs:
           root = pathlib.Path("dist")
           out = pathlib.Path(f"videoforge-windows-gnu-portable-v{version}.zip")
           with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-              for path in sorted(root.iterdir()):
+              for path in sorted(root.rglob("*")):
                   if path.is_file():
-                      archive.write(path, path.name)
+                      archive.write(path, path.relative_to(root).as_posix())
           print("wrote", out, out.stat().st_size, "bytes")
           PY
           ls -la dist videoforge-windows-gnu-* || true

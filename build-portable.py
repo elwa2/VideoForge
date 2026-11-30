@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""بناء نسخة محمولة (portable) من VideoForge عبر GitHub Actions.
+
+لا يبني شيئاً محلياً — قاعدة المشروع تمنع cargo build محلياً. السكربت يدفع تعديلاتك،
+ينتظر CI، ينزّل الـ artifact، ثم يجمّع مجلداً محمولاً جاهزاً للتشغيل:
+
+    VideoForge-portable/
+        VideoForge.exe
+        WebView2Loader.dll
+        ui/                  (الواجهة الساكنة — التطبيق يقرأها من بجانب الـ exe)
+        resources/ffmpeg.exe (اختياري، إن كان ffmpeg موجوداً على جهازك)
+
+الاستخدام:
+    python build-portable.py                  # بناء كامل
+    python build-portable.py -m "رسالة الدفع"  # رسالة commit مخصّصة
+    python build-portable.py --force          # أعد البناء ولو لا توجد تغييرات
+    python build-portable.py --ui-only        # عدّلت ui/ فقط: حدّث المجلد بلا CI
+    python build-portable.py --out DIR        # مجلد الإخراج
+
+ملاحظة: تعديل `ui/` لا يحتاج إعادة بناء Rust أصلاً، لأن التطبيق يقرأها من القرص.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import NoReturn
+
+# طباعة عربية سليمة على طرفية Windows (codepage قد لا يكون UTF-8).
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            pass
+
+REPO_ROOT = Path(__file__).resolve().parent
+DEFAULT_OUT = REPO_ROOT / "artifacts" / "VideoForge-portable"
+STATE_FILE = REPO_ROOT / "artifacts" / ".portable-build.json"
+REMOTE = "elwa2/VideoForge"
+WORKFLOW = "ci.yml"
+ARTIFACT = "videoforge-windows-gnu"
+BRANCH = "main"
+WAIT_LIMIT_SECONDS = 45 * 60
+POLL_SECONDS = 15
+
+
+def log(message: str) -> None:
+    print(message, flush=True)
+
+
+def fail(message: str, code: int = 1) -> NoReturn:
+    print(f"خطأ: {message}", file=sys.stderr, flush=True)
+    raise SystemExit(code)
+
+
+def run(args: list[str], *, check: bool = True, env: dict[str, str] | None = None) -> str:
+    """يشغّل أمراً ويعيد خرجه؛ يرفع الخطأ لو فشل والأمر مطلوب نجاحه."""
+    result = subprocess.run(
+        args,
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+    if check and result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()
+        fail(f"فشل الأمر: {' '.join(args)}\n{detail}")
+    return (result.stdout or "").strip()
+
+
+def gh_token() -> str:
+    """توكن gh من مخزن git credentials (نفس أسلوب AGENTS.md، ولا يُطبع)."""
+    result = subprocess.run(
+        ["git", "credential", "fill"],
+        cwd=str(REPO_ROOT),
+        input="protocol=https\nhost=github.com\n\n",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    for line in result.stdout.splitlines():
+        if line.startswith("password="):
+            token = line[len("password=") :].strip()
+            if token:
+                return token
+    fail("لم أجد توكن GitHub في git credentials. شغّل `gh auth login` أو اضبط GH_TOKEN.")
+    raise AssertionError("unreachable")
+
+
+def gh(args: list[str], token: str) -> str:
+    env = dict(os.environ)
+    env["GH_TOKEN"] = token
+    env["GH_NO_UPDATE_NOTIFIER"] = "1"
+    return run(["gh", *args], env=env)
+
+
+def git_sha(rev: str = "HEAD") -> str:
+    return run(["git", "rev-parse", rev])
+
+
+def load_state() -> dict:
+    if STATE_FILE.is_file():
+        try:
+            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+    return {}
+
+
+def save_state(sha: str) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(
+        json.dumps({"sha": sha, "built_at": time.strftime("%Y-%m-%d %H:%M:%S")}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def changed_files(since_sha: str | None) -> list[str]:
+    """الملفات المتغيرة: في شجرة العمل + منذ آخر بناء ناجح."""
+    paths: set[str] = set()
+    dirty = run(["git", "status", "--porcelain"])
+    for line in dirty.splitlines():
+        if len(line) > 3:
+            paths.add(line[3:].strip().strip('"'))
+    if since_sha:
+        exists = subprocess.run(
+            ["git", "cat-file", "-e", f"{since_sha}^{{commit}}"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+        )
+        if exists.returncode == 0:
+            for line in run(["git", "diff", "--name-only", since_sha, "HEAD"]).splitlines():
+                if line.strip():
+                    paths.add(line.strip())
+    return sorted(paths)
+
+
+def only_ui(paths: list[str]) -> bool:
+    return bool(paths) and all(p.replace("\\", "/").startswith("ui/") for p in paths)
+
+
+def commit_and_push(message: str) -> None:
+    dirty = run(["git", "status", "--porcelain"])
+    if not dirty:
+        log("• لا توجد تغييرات غير مدفوعة.")
+    else:
+        log(f"• أدفع {len(dirty.splitlines())} ملفاً متغيّراً…")
+        run(["git", "add", "-A"])
+        run(["git", "commit", "-m", message])
+    run(["git", "push", "-q", "origin", BRANCH])
+    log(f"• مدفوع إلى {BRANCH} على {git_sha()[:7]}.")
+
+
+def find_run(token: str, sha: str, *, trigger: bool) -> int:
+    """يجد run لـ ci.yml على هذا الـ commit، ويشغّله يدوياً لو لم يظهر (تغييرات .md فقط)."""
+    deadline = time.time() + (180 if not trigger else 60)
+    while time.time() < deadline:
+        listing = gh(
+            ["run", "list", "--repo", REMOTE, "--workflow", WORKFLOW, "--limit", "10",
+             "--json", "databaseId,headSha,status,conclusion"],
+            token,
+        )
+        runs = json.loads(listing or "[]")
+        for entry in runs:
+            if entry.get("headSha") == sha:
+                return int(entry["databaseId"])
+        if trigger:
+            break
+        time.sleep(10)
+    log("• لا يوجد run لهذا الـ commit، أشغّل ci.yml يدوياً…")
+    gh(["workflow", "run", WORKFLOW, "--repo", REMOTE, "--ref", BRANCH], token)
+    time.sleep(20)
+    listing = gh(
+        ["run", "list", "--repo", REMOTE, "--workflow", WORKFLOW, "--limit", "5",
+         "--json", "databaseId,headSha"],
+        token,
+    )
+    runs = json.loads(listing or "[]")
+    for entry in runs:
+        if entry.get("headSha") == sha:
+            return int(entry["databaseId"])
+    if not runs:
+        fail("تعذّر العثور على أي تشغيل لـ ci.yml.")
+    return int(runs[0]["databaseId"])
+
+
+def wait_run(token: str, run_id: int) -> None:
+    log(f"• أتابع الـ run {run_id} …")
+    started = time.time()
+    while True:
+        status = gh(["run", "view", str(run_id), "--repo", REMOTE, "--json", "status,conclusion",
+                     "--jq", '.status + " " + .conclusion'], token)
+        if status.startswith("completed"):
+            if "success" in status:
+                log(f"• CI نجح بعد {int(time.time() - started)} ثانية.")
+                return
+            jobs = gh(["run", "view", str(run_id), "--repo", REMOTE, "--json", "jobs",
+                       "--jq", '.jobs[0].databaseId'], token)
+            tail = ""
+            if jobs.strip():
+                tail = gh(["run", "view", "--job", jobs.strip(), "--repo", REMOTE, "--log"], token) or ""
+            lines = tail.splitlines()[-60:]
+            log("\n".join(lines))
+            fail(f"CI فشل: https://github.com/{REMOTE}/actions/runs/{run_id}")
+        if time.time() - started > WAIT_LIMIT_SECONDS:
+            fail(f"تجاوزت مدة الانتظار: https://github.com/{REMOTE}/actions/runs/{run_id}")
+        elapsed = int(time.time() - started)
+        print(f"\r  … {elapsed}s", end="", flush=True)
+        time.sleep(POLL_SECONDS)
+
+
+def download_artifact(token: str, run_id: int) -> Path:
+    temp_dir = Path(tempfile.mkdtemp(prefix="vf-portable-"))
+    log("• أنزّل الـ artifact…")
+    gh(["run", "download", str(run_id), "--repo", REMOTE, "-n", ARTIFACT, "-D", str(temp_dir)], token)
+    return temp_dir
+
+
+def copy_ui(out_dir: Path) -> None:
+    source = REPO_ROOT / "ui"
+    if not (source / "index.html").is_file():
+        fail("مجلد ui/ غير موجود في المستودع.")
+    target = out_dir / "ui"
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(source, target)
+
+
+def copy_ffmpeg(out_dir: Path) -> str | None:
+    """ffmpeg اختياري: يضعه السكربت في resources/ ليجده التطبيق بجانب الـ exe."""
+    candidates: list[Path] = []
+    explicit = os.environ.get("VIDEOFORGE_FFMPEG", "").strip()
+    if explicit:
+        candidates.append(Path(explicit))
+    found = shutil.which("ffmpeg")
+    if found:
+        candidates.append(Path(found))
+    for candidate in candidates:
+        if candidate.is_file():
+            target_dir = out_dir / "resources"
+            target_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(candidate, target_dir / "ffmpeg.exe")
+            return str(target_dir / "ffmpeg.exe")
+    return None
+
+
+def assemble(exe_source: Path, out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    exe = exe_source / "VideoForge.exe"
+    if not exe.is_file():
+        found = list(exe_source.glob("*.exe"))
+        if not found:
+            fail(f"لا يوجد exe داخل {exe_source}")
+        exe = found[0]
+    shutil.copy2(exe, out_dir / "VideoForge.exe")
+
+    dll = next(iter(exe_source.glob("WebView2Loader.dll")), None)
+    if dll is None:
+        log("! تحذير: WebView2Loader.dll غير موجود في الـ artifact.")
+    else:
+        shutil.copy2(dll, out_dir / "WebView2Loader.dll")
+
+    copy_ui(out_dir)
+    ffmpeg = copy_ffmpeg(out_dir)
+
+    total = sum(p.stat().st_size for p in out_dir.rglob("*") if p.is_file())
+    log("")
+    log(f"✓ النسخة المحمولة جاهزة: {out_dir}")
+    log(f"  الحجم: {total / (1024 * 1024):.1f} م.ب (بلا تثبيت، لا يستهلك مساحة أخرى)")
+    log(f"  ffmpeg: {'مضمّن في resources/ffmpeg.exe' if ffmpeg else 'غير موجود — ميزات الرسم/التصدير تحتاجه'}")
+    log("  شغّل: VideoForge.exe (يحتاج WebView2، وهو مثبّت افتراضياً على Windows 10/11).")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="بناء نسخة VideoForge المحمولة عبر GitHub Actions")
+    parser.add_argument("-m", "--message", default="", help="رسالة commit للتغييرات غير المدفوعة")
+    parser.add_argument("--force", action="store_true", help="أعد البناء حتى لو لا توجد تغييرات")
+    parser.add_argument("--ui-only", action="store_true", help="حدّث ui/ فقط بلا CI (لا حاجة لإعادة بناء Rust)")
+    parser.add_argument("--out", default=str(DEFAULT_OUT), help="مجلد الإخراج")
+    args = parser.parse_args()
+
+    out_dir = Path(args.out).resolve()
+    state = load_state()
+
+    log("VideoForge — بناء نسخة محمولة")
+    log("(البناء على GitHub Actions، لا شيء يُبنى على جهازك)\n")
+
+    changed = changed_files(state.get("sha"))
+    built_exists = (out_dir / "VideoForge.exe").is_file()
+
+    if args.ui_only:
+        if not built_exists:
+            fail("لا توجد نسخة محمولة سابقة في هذا المجلد؛ شغّل البناء الكامل أولاً.")
+        log("• تحديث ui/ فقط (بلا إعادة بناء)…")
+        copy_ui(out_dir)
+        log(f"✓ حُدِّثت الواجهة في {out_dir}")
+        return 0
+
+    if not changed and not args.force and built_exists:
+        log("✓ لا توجد تغييرات، والنسخة المحمولة موجودة بالفعل. (--force لإعادة البناء)")
+        return 0
+
+    if built_exists and only_ui(changed) and not args.force:
+        log("• التغييرات كلها في ui/ — لا تحتاج إعادة بناء Rust.")
+        copy_ui(out_dir)
+        log(f"✓ حُدِّثت الواجهة في {out_dir} (نفس الـ exe).")
+        return 0
+
+    if changed:
+        log(f"• الملفات المتغيّرة: {len(changed)}")
+        for path in changed[:10]:
+            log(f"    - {path}")
+        if len(changed) > 10:
+            log(f"    … و{len(changed) - 10} غيرها")
+
+    message = args.message or "build: تحديث نسخة محمولة"
+    commit_and_push(message)
+    sha = git_sha()
+
+    token = gh_token()
+    run_id = find_run(token, sha, trigger=True)
+    wait_run(token, run_id)
+    temp_artifact = download_artifact(token, run_id)
+    assemble(temp_artifact, out_dir)
+    shutil.rmtree(temp_artifact, ignore_errors=True)
+    save_state(sha)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -32,6 +32,7 @@
     "active": true,
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
+    "resources": ["../ui/"],
     "publisher": "VideoForge",
     "shortDescription": "إدارة قنوات يوتيوب بالذكاء الاصطناعي",
     "icon": [
