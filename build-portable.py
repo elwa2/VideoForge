@@ -349,7 +349,7 @@ def assemble(exe_source: Path, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     for entry in sorted(staging.iterdir()):
         shutil.move(str(entry), str(out_dir / entry.name))
-    clean_output(staging)
+    shutil.rmtree(staging, ignore_errors=True)
 
     problems = folder_problems(out_dir)
     if problems:
