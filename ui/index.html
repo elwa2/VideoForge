@@ -12,6 +12,7 @@
         <span class="logo" aria-hidden="true">V</span>
         <span class="titlebar-name">VideoForge</span>
         <span class="chip">استوديو</span>
+        <span class="titlebar-context" id="bar-view">القناة</span>
       </div>
       <div class="titlebar-profiles" id="hp-bar">
         <span class="titlebar-profiles-label">البروفايل</span>
@@ -46,53 +47,26 @@
     <div class="shell">
       <aside class="sidebar">
         <div class="side-section">
-          <p class="side-title">الاستوديو</p>
-          <nav class="nav-list" aria-label="الاستوديو">
-            <button class="nav-item is-active" type="button" data-view="channel">
-              <span class="nav-mark" aria-hidden="true"></span>
-              القناة
-            </button>
-            <button class="nav-item" type="button" data-view="content">
-              <span class="nav-mark" aria-hidden="true"></span>
-              المحتوى
-            </button>
-            <button class="nav-item" type="button" data-view="voice">
-              <span class="nav-mark" aria-hidden="true"></span>
-              الصوت
-            </button>
-            <button class="nav-item" type="button" data-view="code">
-              <span class="nav-mark" aria-hidden="true"></span>
-              الكود
-            </button>
-            <button class="nav-item" type="button" data-view="render">
-              <span class="nav-mark" aria-hidden="true"></span>
-              الرندر
-            </button>
-            <button class="nav-item" type="button" data-view="publish">
-              <span class="nav-mark" aria-hidden="true"></span>
-              النشر
-            </button>
-          </nav>
-        </div>
-
-        <div class="side-section">
-          <p class="side-title">الإعدادات</p>
-          <nav class="nav-list" aria-label="الإعدادات">
-            <button class="nav-item" type="button" data-view="providers">
-              <span class="nav-mark" aria-hidden="true"></span>
-              المزوّدون
-            </button>
-            <button class="nav-item" type="button" data-view="update">
-              <span class="nav-mark" aria-hidden="true"></span>
-              التحديثات
-              <span class="chip chip--accent" id="update-badge" hidden>جديد</span>
-            </button>
+          <p class="side-title">المشروع</p>
+          <nav class="nav-list" aria-label="المشروع">
+            <button class="nav-item is-active" type="button" data-view="channel">القناة</button>
           </nav>
         </div>
 
         <div class="side-section side-section--grow">
           <p class="side-title">خط الإنتاج</p>
           <nav class="nav-list" id="nav-stages" aria-label="مراحل خط الإنتاج"></nav>
+        </div>
+
+        <div class="side-section">
+          <p class="side-title">الإعدادات</p>
+          <nav class="nav-list" aria-label="الإعدادات">
+            <button class="nav-item" type="button" data-view="providers">المزوّدون</button>
+            <button class="nav-item" type="button" data-view="update">
+              التحديثات
+              <span class="chip chip--accent" id="update-badge" hidden>جديد</span>
+            </button>
+          </nav>
         </div>
 
         <div class="side-footer">
@@ -340,7 +314,7 @@
             </div>
           </div>
 
-          <div class="youtube-grid">
+          <div class="youtube-grid" id="panel-publish">
             <section class="panel">
               <header class="panel-head">
                 <h2 class="panel-title">ربط الحساب</h2>
@@ -455,7 +429,7 @@
           </div>
 
           <div class="render-grid">
-            <section class="panel">
+            <section class="panel" id="panel-render">
               <header class="panel-head">
                 <h2 class="panel-title">إعدادات الرندر</h2>
                 <span class="step-tag">1</span>
@@ -520,7 +494,7 @@
           </div>
 
           <div class="code-grid">
-            <section class="panel">
+            <section class="panel" id="panel-code">
               <header class="panel-head">
                 <h2 class="panel-title">كود المشاهد</h2>
                 <span class="step-tag">1</span>
@@ -578,7 +552,7 @@
           </div>
 
           <div class="voice-grid">
-            <section class="panel">
+            <section class="panel" id="panel-voice">
               <header class="panel-head">
                 <h2 class="panel-title">إعدادات الصوت</h2>
                 <span class="step-tag">1</span>
@@ -610,7 +584,7 @@
                   </label>
                 </div>
                 <label class="field">
-                  <span>السرعة (0.5 – 2.0)</span>
+                  <span>السرعة <bdi dir="ltr">0.5 – 2.0</bdi></span>
                   <input id="v-rate" type="number" min="0.5" max="2" step="0.1" />
                 </label>
                 <div class="form-actions">
@@ -640,7 +614,7 @@
               <p class="form-note" id="voice-note" role="status"></p>
             </section>
 
-            <section class="panel panel--wide">
+            <section class="panel panel--wide" id="panel-timings">
               <header class="panel-head">
                 <h2 class="panel-title">توقيتات الكلمات</h2>
                 <span class="step-tag">3</span>
@@ -678,7 +652,7 @@
           </div>
 
           <div class="content-grid">
-            <section class="panel panel--wide">
+            <section class="panel panel--wide" id="panel-ideas">
               <header class="panel-head">
                 <h2 class="panel-title">أفكار الفيديو</h2>
                 <span class="step-tag">1</span>
@@ -702,7 +676,7 @@
               </p>
             </section>
 
-            <section class="panel panel--wide">
+            <section class="panel panel--wide" id="panel-script">
               <header class="panel-head">
                 <h2 class="panel-title">النص</h2>
                 <span class="step-tag">2</span>
@@ -740,7 +714,7 @@
               </p>
             </section>
 
-            <section class="panel panel--wide">
+            <section class="panel panel--wide" id="panel-storyboard">
               <header class="panel-head">
                 <h2 class="panel-title">الـ storyboard</h2>
                 <span class="step-tag">3</span>
@@ -828,7 +802,7 @@
                 <label class="field">
                   <span>مفاتيح جديدة (للإضافة)</span>
                   <textarea id="f-new-keys" rows="3" dir="ltr" placeholder="sk-…\nsk-…"></textarea>
-                  <small>ل استبدال جميع المفاتيح بدلاً من الإضافة فعّل «استبدال كامل».</small>
+                  <small>لاستبدال جميع المفاتيح بدلاً من الإضافة فعّل «استبدال كامل».</small>
                 </label>
                 <div class="form-actions form-actions--start">
                   <label class="field field-inline">
@@ -899,10 +873,6 @@
     </div>
 
     <footer class="statusbar">
-      <span class="statusbar-state">
-        <span class="status-dot" id="bar-dot"></span>
-        <span id="bar-status">جارٍ التحقق…</span>
-      </span>
       <span class="statusbar-meta">
         <span id="bar-mode">—</span>
         <span class="sep" aria-hidden="true">•</span>
